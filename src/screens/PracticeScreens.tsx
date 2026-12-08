@@ -13,16 +13,16 @@ export function PracticeScreen({ go }: { go: Navigate }) {
   return (
     <div className="mx-auto max-w-2xl pb-6">
       <TopBar title="Practice" />
-      <div className="grid grid-cols-2 gap-2">
-        <Card onClick={() => go("playground")} className="p-4!">
-          <p className="font-semibold">Code playground</p>
-          <p className="mt-1 text-[13px] text-muted">Write and run any Python</p>
-        </Card>
-        <Card onClick={() => go("mistakes")} className="p-4!">
+      <h2 className="text-[17px] font-semibold">Write your own code</h2>
+      <p className="mb-3 mt-1 text-[14px] text-muted">Real Python runs here. Your code is saved on this device.</p>
+      <CodeRunner terminal initialCode={SAMPLE} startCode={p.playgroundCode} onCodeChange={(c) => update((s) => ({ ...s, playgroundCode: c }))} />
+      <Card onClick={() => go("mistakes")} className="mt-8 flex items-center gap-4 p-4!">
+        <div className="flex-1">
           <p className="font-semibold">Review mistakes</p>
-          <p className="mt-1 text-[13px] text-muted">{p.mistakes.length ? `${new Set(p.mistakes.map((m) => m.ref)).size} to review` : "None yet"}</p>
-        </Card>
-      </div>
+          <p className="mt-0.5 text-[13px] text-muted">{p.mistakes.length ? `${new Set(p.mistakes.map((m) => m.ref)).size} to review` : "None yet"}</p>
+        </div>
+        <Icon name="chevron" className="h-4 w-4 text-muted" />
+      </Card>
       <SectionTitle>Exercises from your lessons</SectionTitle>
       <div className="space-y-2">
         {list.map(({ lesson, exercise }) => {
@@ -120,7 +120,7 @@ export function PlaygroundScreen({ go }: { go: Navigate }) {
     <div className="mx-auto max-w-3xl pb-6">
       <TopBar title="Code playground" onBack={() => go("practice")} />
       <p className="mb-4 text-[15px] text-muted">Real Python 3 runs in your browser. Experiment freely: Reset brings back the sample code. Your code is saved on this device.</p>
-      <CodeRunner initialCode={SAMPLE} startCode={p.playgroundCode} onCodeChange={(c) => update((s) => ({ ...s, playgroundCode: c }))} />
+      <CodeRunner terminal initialCode={SAMPLE} startCode={p.playgroundCode} onCodeChange={(c) => update((s) => ({ ...s, playgroundCode: c }))} />
     </div>
   );
 }

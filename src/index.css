@@ -61,3 +61,4 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 .fade-in { animation: fade 180ms ease-out; }
 @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
+.editor-tall .cm-content, .editor-tall .cm-gutter { min-height: 220px; }

@@ -28,9 +28,11 @@ interface Props {
   exercise?: CodeExercise;
   onRun?: (r: RunResult, verdict?: Verdict) => void;
   onCodeChange?: (code: string) => void;
+  /** Show output in an always-visible terminal panel (used by the Practice coding space). */
+  terminal?: boolean;
 }
 
-export function CodeRunner({ initialCode, startCode, exercise, onRun, onCodeChange }: Props) {
+export function CodeRunner({ initialCode, startCode, exercise, onRun, onCodeChange, terminal }: Props) {
   const [code, setCode] = useState(startCode ?? initialCode);
   const [stdin, setStdin] = useState("");
   const [out, setOut] = useState<{ text: string; err: boolean }[]>([]);
@@ -80,8 +82,10 @@ export function CodeRunner({ initialCode, startCode, exercise, onRun, onCodeChan
 
   return (
     <div className="space-y-3">
-      <CodeEditor value={code} onChange={change} label="Python code editor" />
-      {needsInput && (
+      <div className={terminal ? "editor-tall" : ""}>
+        <CodeEditor value={code} onChange={change} label="Python code editor" />
+      </div>
+      {needsInput && !terminal && (
         <label className="block">
           <span className="mb-1 block text-[13px] font-medium text-muted">Program input (one line for each input() call)</span>
           <textarea value={stdin} onChange={(e) => setStdin(e.target.value)} rows={2} className="w-full rounded-xl bg-surface-2 p-3 font-mono text-[16px] outline-none focus:ring-2 focus:ring-accent" />
@@ -102,7 +106,39 @@ export function CodeRunner({ initialCode, startCode, exercise, onRun, onCodeChan
       {loading && <p className="text-[13px] text-muted">The first run downloads Python (about 10 MB). After that it starts instantly.</p>}
       {status === "error" && !running && <p className="text-[13px] text-danger">Python could not be loaded. Check your connection, then press Run to try again.</p>}
 
-      {(result || out.length > 0) && (
+      {terminal && (
+        <div className="overflow-hidden rounded-xl bg-[#0d1117] text-[#e6edf3]" aria-live="polite">
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
+            <span className="font-mono text-[13px] text-[#8b949e]">$ python main.py</span>
+            <button onClick={() => { setOut([]); setResult(null); }} className="min-h-9 rounded-lg px-3 text-[13px] text-[#8b949e] hover:bg-white/10 hover:text-white">
+              Clear
+            </button>
+          </div>
+          <div className="min-h-40 p-4 font-mono text-[14px]">
+            {!result && out.length === 0 && !running && <span className="text-[#8b949e]">Press Run to see your program's output here.</span>}
+            {running && out.length === 0 && <span className="text-[#8b949e]">{loading ? "Starting Python…" : "Running…"}</span>}
+            <pre className="whitespace-pre-wrap break-words">{shownOutput}</pre>
+            {result && !result.error && !shownOutput && <span className="text-[#8b949e]">(no output)</span>}
+            {result?.error && <pre className="mt-1 whitespace-pre-wrap break-words text-[#ff7b72]">{result.error.text}</pre>}
+            {result && <p className="mt-3 text-[12px] text-[#8b949e]">{result.error ? "Program stopped with an error." : "Program finished."}</p>}
+          </div>
+          {needsInput && (
+            <label className="block border-t border-white/10 px-4 py-3">
+              <span className="mb-1 block text-[12px] text-[#8b949e]">Program input: one line for each input() call, typed before you press Run</span>
+              <textarea value={stdin} onChange={(e) => setStdin(e.target.value)} rows={2} className="w-full rounded-lg bg-white/5 p-2 font-mono text-[16px] text-[#e6edf3] outline-none focus:ring-2 focus:ring-[#58a6ff]" />
+            </label>
+          )}
+        </div>
+      )}
+      {terminal && result?.error && explainError(result.error.type) && (
+        <p className="rounded-xl bg-danger-soft p-3 text-[14px]">
+          <span className="font-semibold">What this means: </span>
+          {explainError(result.error.type)}
+          {result.error.line ? ` Look at line ${result.error.line}.` : ""}
+        </p>
+      )}
+
+      {!terminal && (result || out.length > 0) && (
         <div className="fade-in rounded-xl bg-code p-4" aria-live="polite">
           <p className="mb-2 text-[13px] font-medium text-muted">Output</p>
           <pre className="whitespace-pre-wrap break-words font-mono text-[14px]">{shownOutput || (result && !result.error ? <span className="text-muted">(no output)</span> : "")}</pre>
