@@ -41,20 +41,28 @@ export function CodeRunner({ initialCode, startCode, exercise, onRun, onCodeChan
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [running, setRunning] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [elapsed, setElapsed] = useState<number | null>(null);
+  const [jumpTo, setJumpTo] = useState<{ line: number; nonce: number }>();
+  const needsInput = /\binput\s*\(/.test(code);
+  const [tab, setTab] = useState<"output" | "input">("output");
   const status = usePyStatus();
 
   useEffect(warmUp, []);
-  
+
   const change = (v: string) => {
     setCode(v);
     onCodeChange?.(v);
   };
 
   async function run() {
+    const wasReady = status === "ready";
+    const t0 = performance.now();
     setRunning(true);
+    setTab("output");
     setOut([]);
     setResult(null);
     setVerdict(null);
+    setElapsed(null);
     const r = await runPython(code, {
       stdin: stdin ? stdin.split("\n") : [],
       check: exercise?.check,
@@ -63,6 +71,7 @@ export function CodeRunner({ initialCode, startCode, exercise, onRun, onCodeChan
     const v = exercise ? evaluate(exercise, r) : undefined;
     setResult(r);
     setVerdict(v ?? null);
+    setElapsed(wasReady ? (performance.now() - t0) / 1000 : null);
     if (v) (v.passed ? sounds.correct : sounds.wrong)();
     setRunning(false);
     onRun?.(r, v);
@@ -78,100 +87,123 @@ export function CodeRunner({ initialCode, startCode, exercise, onRun, onCodeChan
     }
   }
 
-  const needsInput = /\binput\s*\(/.test(code);
   const loading = status === "loading" && running;
   const shownOutput = out.filter((o) => !o.err).map((o) => o.text).join("");
+  const showTerminal = terminal || running || !!result || needsInput;
+  const statusText = loading
+    ? "Downloading Python (first time only)…"
+    : running
+      ? "Running…"
+      : result?.error
+        ? result.error.line
+          ? `Error on line ${result.error.line}`
+          : "Stopped with an error"
+        : result
+          ? elapsed !== null
+            ? `Finished in ${elapsed.toFixed(1)} s`
+            : "Finished"
+          : "Ready";
+  const toolBtn = "inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-studio-muted transition hover:bg-white/10 hover:text-white";
 
   return (
     <div className="space-y-3">
-      <div className={terminal ? "editor-tall" : ""}>
-        <CodeEditor value={code} onChange={change} label="Python code editor" />
-      </div>
-      {needsInput && !terminal && (
-        <label className="block">
-          <span className="mb-1 block text-[13px] font-medium text-muted">Program input (one line for each input() call)</span>
-          <textarea value={stdin} onChange={(e) => setStdin(e.target.value)} rows={2} className="w-full rounded-xl bg-surface-2 p-3 font-mono text-[16px] outline-none focus:ring-2 focus:ring-accent" />
-        </label>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={run} disabled={running} className={running ? "anim-pulse" : ""}>
-          <Icon name="play" className="h-4 w-4" />
-          {loading ? "Starting Python…" : running ? "Running…" : "Run"}
-        </Button>
-        <Button variant="secondary" onClick={() => change(initialCode)} disabled={running}>
-          <Icon name="reset" className="h-4 w-4" /> Reset
-        </Button>
-        <Button variant="secondary" onClick={copy}>
-          <Icon name="copy" className="h-4 w-4" /> {copied ? "Copied" : "Copy"}
-        </Button>
-      </div>
-      {loading && <p className="text-[13px] text-muted">The first run downloads Python (about 10 MB). After that it starts instantly.</p>}
-      {status === "error" && !running && <p className="text-[13px] text-danger">Python could not be loaded. Check your connection, then press Run to try again.</p>}
-
-      {terminal && (
-        <div className="overflow-hidden rounded-xl bg-[#0d1117] text-[#e6edf3]" aria-live="polite">
-          <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
-            <span className="font-mono text-[13px] text-[#8b949e]">$ python main.py</span>
-            <button onClick={() => { setOut([]); setResult(null); }} className="min-h-9 rounded-lg px-3 text-[13px] text-[#8b949e] hover:bg-white/10 hover:text-white">
-              Clear
-            </button>
-          </div>
-          <div className="min-h-40 p-4 font-mono text-[14px]">
-            {!result && out.length === 0 && !running && <span className="text-[#8b949e]">Press Run to see your program's output here.</span>}
-            {running && out.length === 0 && <span className="text-[#8b949e]">{loading ? "Starting Python…" : "Running…"}</span>}
-            <pre className="whitespace-pre-wrap break-words">{shownOutput}</pre>
-            {result && !result.error && !shownOutput && <span className="text-[#8b949e]">(no output)</span>}
-            {result?.error && <pre className="mt-1 whitespace-pre-wrap break-words text-[#ff7b72]">{result.error.text}</pre>}
-            {result && <p className="mt-3 text-[12px] text-[#8b949e]">{result.error ? "Program stopped with an error." : "Program finished."}</p>}
-          </div>
-          {needsInput && (
-            <label className="block border-t border-white/10 px-4 py-3">
-              <span className="mb-1 block text-[12px] text-[#8b949e]">Program input: one line for each input() call, typed before you press Run</span>
-              <textarea value={stdin} onChange={(e) => setStdin(e.target.value)} rows={2} className="w-full rounded-lg bg-white/5 p-2 font-mono text-[16px] text-[#e6edf3] outline-none focus:ring-2 focus:ring-[#58a6ff]" />
-            </label>
-          )}
+      <div className={`overflow-hidden rounded-[20px] bg-studio text-studio-ink ring-1 ring-studio-line ${terminal ? "lg:grid lg:grid-cols-2" : ""}`}>
+        {/* Toolbar sits above the editor so the keyboard never hides Run on phones. */}
+        <div className="flex items-center gap-1 border-b border-studio-line bg-studio-2 py-1.5 pl-3 pr-1.5 lg:col-span-2">
+          <span className="mr-auto inline-flex items-center gap-2 font-mono text-[13px] text-studio-muted">
+            <span className="h-2 w-2 rounded-full bg-[#7ee0b4]" aria-hidden />
+            main.py
+          </span>
+          <button className={toolBtn} onClick={() => change(initialCode)} disabled={running} aria-label="Reset code">
+            <Icon name="reset" className="h-4 w-4" />
+            <span className="hidden sm:inline">Reset</span>
+          </button>
+          <button className={toolBtn} onClick={copy} aria-label="Copy code">
+            <Icon name={copied ? "check" : "copy"} className="h-4 w-4" />
+            <span className="hidden sm:inline">{copied ? "Copied" : "Copy"}</span>
+          </button>
+          <Button onClick={run} loading={running} className={`ml-1 min-h-10 ${running ? "anim-pulse" : ""}`}>
+            {!running && <Icon name="play" className="h-4 w-4" />}
+            {loading ? "Starting" : running ? "Running" : "Run"}
+          </Button>
         </div>
-      )}
-      {terminal && result?.error && explainError(result.error.type) && (
-        <p className="rounded-xl bg-danger-soft p-3 text-[14px]">
-          <span className="font-semibold">What this means: </span>
-          {explainError(result.error.type)}
-          {result.error.line ? ` Look at line ${result.error.line}.` : ""}
-        </p>
-      )}
+        {loading && <div className="loading-line h-0.5 lg:col-span-2" aria-hidden />}
 
-      {!terminal && (result || out.length > 0) && (
-        <div className="anim-msg rounded-xl bg-studio p-4 text-studio-ink" aria-live="polite">
-          <p className="mb-2 text-[13px] font-medium text-muted">Output</p>
-          <pre className="whitespace-pre-wrap break-words font-mono text-[14px]">{shownOutput || (result && !result.error ? <span className="text-muted">(no output)</span> : "")}</pre>
-          {result?.error && (
-            <div className="mt-3 rounded-lg bg-danger-soft p-3">
-              <pre className="whitespace-pre-wrap break-words font-mono text-[13px] text-danger">{result.error.text}</pre>
-              {explainError(result.error.type) && (
-                <p className="mt-2 text-[14px]">
-                  <span className="font-semibold">What this means: </span>
-                  {explainError(result.error.type)}
-                  {result.error.line ? ` Look at line ${result.error.line}.` : ""}
-                </p>
+        <div className={terminal ? "editor-tall" : ""}>
+          <CodeEditor value={code} onChange={change} label="Python code editor" jumpTo={jumpTo} />
+        </div>
+
+        {showTerminal && (
+          <div className="border-t border-studio-line lg:border-l lg:border-t-0" aria-live="polite">
+            <div className="flex items-center gap-1 px-2 pt-1.5">
+              {(["output", ...(needsInput ? ["input"] : [])] as const).map((t) => (
+                <button
+                  key={t}
+                  aria-pressed={tab === t}
+                  onClick={() => setTab(t as "output" | "input")}
+                  className={`relative min-h-9 rounded-lg px-3 text-[13px] font-medium capitalize transition ${tab === t ? "bg-white/10 text-white" : "text-studio-muted hover:text-white"}`}
+                >
+                  {t}
+                  {t === "input" && !stdin && <span className="absolute right-1 top-1.5 h-1.5 w-1.5 rounded-full bg-[#ffc266]" aria-label="Input needed" />}
+                </button>
+              ))}
+              <span className={`ml-auto pr-2 font-mono text-[12px] ${result?.error ? "text-tok-err" : "text-studio-muted"}`}>{statusText}</span>
+              {terminal && (result || out.length > 0) && (
+                <button onClick={() => { setOut([]); setResult(null); setElapsed(null); }} className={toolBtn}>
+                  Clear
+                </button>
               )}
             </div>
-          )}
+            {tab === "input" && needsInput ? (
+              <label className="block px-4 pb-4 pt-2">
+                <span className="mb-1.5 block text-[13px] text-studio-muted">Type one line for each input() call, before you press Run.</span>
+                <textarea aria-label="Program input" value={stdin} onChange={(e) => setStdin(e.target.value)} rows={3} className="w-full rounded-xl bg-white/5 p-3 font-mono text-[16px] text-studio-ink outline-none focus:ring-2 focus:ring-[#a28bff]" />
+              </label>
+            ) : (
+              <div className={`px-4 pb-4 pt-2 font-mono text-[14px] leading-[22px] ${terminal ? "min-h-36" : ""}`}>
+                {!result && out.length === 0 && !running && (
+                  <span className="text-studio-muted">{needsInput && !stdin ? "This program asks for input. Fill in the Input tab, then press Run." : "Press Run to see your program's output here."}</span>
+                )}
+                <pre className="whitespace-pre-wrap break-words">{shownOutput}</pre>
+                {result && !result.error && !shownOutput && <span className="text-studio-muted">(no output)</span>}
+                {result?.error && <pre className="mt-1 whitespace-pre-wrap break-words text-tok-err">{result.error.text}</pre>}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {result?.error && (
+        <div className="anim-msg flex items-start gap-3 rounded-2xl bg-danger-soft p-4">
+          <Icon name="alert" className="mt-0.5 h-5 w-5 flex-none text-danger" />
+          <div className="flex-1">
+            <p className="t-card text-danger">{result.error.type === "TimeoutError" ? "Your program took too long" : `${result.error.type}`}</p>
+            {explainError(result.error.type) && <p className="t-support mt-1">{explainError(result.error.type)}</p>}
+            {result.error.line && (
+              <Button variant="secondary" className="mt-3 min-h-9" onClick={() => setJumpTo({ line: result.error!.line!, nonce: Date.now() })}>
+                Go to line {result.error.line}
+              </Button>
+            )}
+          </div>
         </div>
       )}
 
       {verdict && (
-        <div className={`${verdict.passed ? "anim-pop" : "anim-shake"} rounded-xl p-4 ${verdict.passed ? "bg-success-soft" : "bg-danger-soft"}`} role="status">
-          <p className={`font-semibold ${verdict.passed ? "text-success" : "text-danger"}`}>{verdict.passed ? "Exercise passed" : "Not quite yet"}</p>
-          <p className="mt-1 text-[15px]">{verdict.message}</p>
+        <div className={`${verdict.passed ? "anim-pop bg-success-soft" : "anim-shake bg-secondary-soft"} rounded-2xl p-4`} role="status">
+          <p className={`t-card flex items-center gap-2 ${verdict.passed ? "text-success" : "text-secondary"}`}>
+            <Icon name={verdict.passed ? "check" : "bulb"} className="h-5 w-5" />
+            {verdict.passed ? "Exercise passed!" : "Not quite yet"}
+          </p>
+          <p className="t-support mt-1">{verdict.message}</p>
           {!verdict.passed && !result?.error && exercise?.expectedOutput !== undefined && !sameOutput(result?.output ?? "", exercise.expectedOutput) && (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <div>
-                <p className="text-[13px] font-medium text-muted">Expected</p>
-                <pre className="mt-1 whitespace-pre-wrap rounded-lg bg-surface p-2 font-mono text-[13px]">{exercise.expectedOutput}</pre>
+                <p className="t-label text-muted">Expected</p>
+                <pre className="mt-1 whitespace-pre-wrap rounded-xl bg-studio p-3 font-mono text-[13px] text-studio-ink">{exercise.expectedOutput}</pre>
               </div>
               <div>
-                <p className="text-[13px] font-medium text-muted">Yours</p>
-                <pre className="mt-1 whitespace-pre-wrap rounded-lg bg-surface p-2 font-mono text-[13px]">{result?.output.trimEnd() || "(no output)"}</pre>
+                <p className="t-label text-muted">Yours</p>
+                <pre className="mt-1 whitespace-pre-wrap rounded-xl bg-studio p-3 font-mono text-[13px] text-studio-ink">{result?.output.trimEnd() || "(no output)"}</pre>
               </div>
             </div>
           )}

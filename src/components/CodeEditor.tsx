@@ -15,7 +15,7 @@ const highlight = HighlightStyle.define([
   { tag: [t.function(t.variableName), t.function(t.propertyName)], color: "var(--tok-fn)" },
 ]);
 
-export function CodeEditor({ value, onChange, readOnly, label }: { value: string; onChange?: (v: string) => void; readOnly?: boolean; label: string }) {
+export function CodeEditor({ value, onChange, readOnly, label, jumpTo }: { value: string; onChange?: (v: string) => void; readOnly?: boolean; label: string; jumpTo?: { line: number; nonce: number } }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const changeRef = useRef(onChange);
@@ -48,5 +48,15 @@ export function CodeEditor({ value, onChange, readOnly, label }: { value: string
     if (v && v.state.doc.toString() !== value) v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: value } });
   }, [value]);
 
-  return <div ref={host} className="overflow-hidden rounded-xl" />;
+  // Move the cursor to a line (e.g. the line an error points at) and focus the editor.
+  useEffect(() => {
+    const v = view.current;
+    if (!v || !jumpTo) return;
+    const n = Math.min(Math.max(1, jumpTo.line), v.state.doc.lines);
+    const pos = v.state.doc.line(n).from;
+    v.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: "center" }) });
+    v.focus();
+  }, [jumpTo]);
+
+  return <div ref={host} />;
 }
