@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./components/ui";
+import { AchievementToast } from "./components/AchievementToast";
 import { HomeScreen } from "./screens/HomeScreen";
 import { LearnScreen } from "./screens/LearnScreen";
 import { LessonScreen } from "./screens/LessonScreen";
@@ -52,11 +53,12 @@ export default function App() {
 
   return (
     <div className="min-h-dvh md:flex">
+      <AchievementToast />
       <nav
         aria-label="Main"
-        className={`${inLesson ? "hidden md:flex" : "flex"} fixed inset-x-0 bottom-0 z-30 justify-around border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:sticky md:top-0 md:h-dvh md:w-60 md:flex-none md:flex-col md:justify-start md:gap-1 md:border-r md:border-t-0 md:px-3 md:py-6`}
+        className={`${inLesson ? "hidden md:flex" : "flex"} fixed inset-x-0 bottom-0 z-30 justify-around border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:sticky md:top-0 md:h-dvh md:self-start md:w-60 md:flex-none md:flex-col md:justify-start md:gap-1 md:border-r md:border-t-0 md:px-3 md:py-6`}
       >
-        <p className="mb-6 hidden px-3 text-[20px] font-bold md:block">
+        <p className="mb-6 hidden px-3 font-display text-[22px] font-bold md:block">
           Py<span className="text-accent">Path</span>
         </p>
         {TABS.map((t) => {
@@ -66,7 +68,7 @@ export default function App() {
               key={t.id}
               onClick={() => go(t.id)}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition md:min-h-11 md:flex-none md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:text-[15px] ${active ? "text-accent md:bg-accent-soft" : "text-muted hover:text-ink md:hover:bg-surface-2"}`}
+              className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[12px] font-medium transition md:min-h-11 md:flex-none md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:text-[15px] ${active ? "text-accent md:bg-accent-soft" : "text-muted hover:text-ink md:hover:bg-surface-2"}`}
             >
               <span key={active ? "on" : "off"} className={active ? "anim-bounce" : ""}>
                 <Icon name={t.id} className="h-6 w-6 md:h-5 md:w-5" />
