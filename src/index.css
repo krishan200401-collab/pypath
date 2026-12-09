@@ -155,3 +155,6 @@ button { transition-property: color, background-color, opacity, box-shadow, filt
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
   .anim-draw { stroke-dashoffset: 0; }
 }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+.blink { animation: blink 4s infinite; }
+@media (prefers-reduced-motion: reduce) { .blink { animation: none; } }
