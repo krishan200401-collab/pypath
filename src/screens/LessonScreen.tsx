@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { LESSONS } from "../data/lessons";
 import { ALL_TOPICS } from "../data/curriculum";
-import { Button, Card, CodeBlock, CountUp, Icon, IconTile, Pill, ProgressRing, TopBar } from "../components/ui";
+import { Button, Card, CodeBlock, CountUp, Icon, Pill, ProgressRing, TopBar } from "../components/ui";
 import { Companion } from "../components/Companion";
 import { Sheet } from "../components/Sheet";
 import { confetti, sounds } from "../lib/fx";
@@ -280,17 +280,17 @@ export function LessonScreen({ id, go }: { id: string; go: Navigate }) {
         }
       />
 
-      <div key={`h${step}`} className={`mb-5 mt-4 flex items-center gap-3 ${dir === "fwd" ? "anim-in-right" : "anim-in-left"}`}>
-        <IconTile name={STEPS[step].icon} color={STEPS[step].color} size={44} />
-        <div>
-          <p className="t-label text-muted">
-            {lesson.title} · Step {step + 1} of {STEPS.length}
-          </p>
-          <h2 className="t-title">{STEPS[step].name}</h2>
-        </div>
+      <div key={`h${step}`} className={`mb-5 mt-3 ${dir === "fwd" ? "anim-in-right" : "anim-in-left"}`}>
+        <span className="t-label inline-flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3 font-semibold" style={{ background: `color-mix(in oklab, ${STEPS[step].color} 18%, transparent)` }}>
+          <span className="grid h-6 w-6 place-items-center rounded-full" style={{ background: STEPS[step].color, color: "#1b1631" }}>
+            <Icon name={STEPS[step].icon} className="h-3.5 w-3.5" />
+          </span>
+          {STEPS[step].name} · Step {step + 1} of {STEPS.length}
+        </span>
+        <h1 className="mt-3 font-display text-[28px] font-bold leading-[34px] tracking-[-0.01em] md:text-[32px] md:leading-[38px]">{lesson.title}</h1>
       </div>
 
-      <div key={`b${step}-${qIndex}`} className={dir === "fwd" ? "anim-in-right" : "anim-in-left"}>
+      <div key={`b${step}-${qIndex}`} className={dir === "fwd" ? "anim-in-right" : "anim-in-left"} style={{ "--step": STEPS[step].color } as CSSProperties}>
         {isQuiz ? (
           <>
             <p className="t-label mb-3 text-muted">
@@ -329,7 +329,7 @@ export function LessonScreen({ id, go }: { id: string; go: Navigate }) {
 }
 
 function Text({ children }: { children: ReactNode }) {
-  return <p className="t-reading max-w-[640px]">{children}</p>;
+  return <p className="t-reading rounded-2xl border-l-4 border-[var(--step,var(--accent))] bg-surface p-5 shadow-[var(--shadow)]">{children}</p>;
 }
 
 function nextTopic(id: string) {

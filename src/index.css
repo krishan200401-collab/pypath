@@ -128,7 +128,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 @keyframes dot { 0%, 80%, 100% { opacity: 0.3; transform: none; } 40% { opacity: 1; transform: translateY(-3px); } }
 
-.anim-screen { animation: rise var(--dur) var(--ease-out) both; }
+.anim-screen { animation: rise var(--dur) var(--ease-out) backwards; }
 .anim-in-right { animation: in-right var(--dur) var(--ease-out) both; }
 .anim-in-left { animation: in-left var(--dur) var(--ease-out) both; }
 .anim-pop { animation: pop 320ms var(--ease-spring) both; }
