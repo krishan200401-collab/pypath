@@ -1,3 +1,4 @@
+import { useEffect, useState, type CSSProperties } from "react";
 import { LEVELS } from "../data/curriculum";
 import { LESSONS } from "../data/lessons";
 import { Icon, ProgressBar, TopBar } from "../components/ui";
@@ -7,6 +8,21 @@ import type { Navigate } from "../App";
 export function LearnScreen({ go }: { go: Navigate }) {
   const p = useProgress();
   const next = nextTopic(p);
+  // Glow once on a lesson the learner hasn't seen unlocked before.
+  const [glowId] = useState(() => {
+    try {
+      return localStorage.getItem("pypath.seenNext") !== next.id && Object.keys(p.lessons).length > 0 ? next.id : "";
+    } catch {
+      return "";
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem("pypath.seenNext", next.id);
+    } catch {
+      /* ignore */
+    }
+  }, [next.id]);
   return (
     <div className="mx-auto max-w-2xl pb-6">
       <TopBar title="Learn" />
@@ -34,9 +50,9 @@ export function LearnScreen({ go }: { go: Navigate }) {
                     const complete = !!p.lessons[t.id];
                     const current = t.id === next.id;
                     return (
-                      <li key={t.id} className={i ? "border-t border-line" : ""}>
+                      <li key={t.id} className={`anim-stagger ${i ? "border-t border-line" : ""}`} style={{ "--i": Math.min(i, 10) } as CSSProperties}>
                         <button disabled={!open} onClick={() => go(`lesson-${t.id}`)} className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-surface-2 disabled:hover:bg-transparent">
-                          <span className={`grid h-8 w-8 flex-none place-items-center rounded-full text-[13px] font-semibold ${complete ? "bg-success-soft text-success" : current ? "bg-accent text-accent-ink" : "bg-surface-2 text-muted"}`}>
+                          <span className={`grid h-8 w-8 flex-none place-items-center rounded-full text-[13px] font-semibold ${t.id === glowId ? "anim-glow" : ""} ${complete ? "bg-success-soft text-success" : current ? "bg-accent text-accent-ink" : "bg-surface-2 text-muted"}`}>
                             {complete ? <Icon name="check" className="h-4 w-4" /> : open ? i + 1 : <Icon name="lock" className="h-4 w-4" />}
                           </span>
                           <span className={`flex-1 ${open ? "" : "text-muted"}`}>

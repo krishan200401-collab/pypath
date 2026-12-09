@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
 
 type Variant = "primary" | "secondary" | "ghost";
 const VARIANTS: Record<Variant, string> = {
@@ -16,22 +16,30 @@ export function Button({ variant = "primary", block, className = "", ...rest }: 
   );
 }
 
-export function Card({ children, className = "", onClick }: { children: ReactNode; className?: string; onClick?: () => void }) {
+export function Card({ children, className = "", onClick, style }: { children: ReactNode; className?: string; onClick?: () => void; style?: CSSProperties }) {
   const cls = `block w-full rounded-2xl bg-surface p-5 text-left ${onClick ? "transition hover:bg-surface-2" : ""} ${className}`;
   return onClick ? (
-    <button className={cls} onClick={onClick}>
+    <button className={cls} onClick={onClick} style={style}>
       {children}
     </button>
   ) : (
-    <div className={cls}>{children}</div>
+    <div className={cls} style={style}>
+      {children}
+    </div>
   );
 }
 
 export function ProgressBar({ value, label, className = "" }: { value: number; label: string; className?: string }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
+  // Start at 0 and fill to the value after the first paint, so the bar animates in.
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setShown(pct));
+    return () => cancelAnimationFrame(id);
+  }, [pct]);
   return (
     <div className={`h-2 w-full overflow-hidden rounded-full bg-surface-2 ${className}`} role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${pct}%` }} />
+      <div className="h-full rounded-full bg-accent transition-[width] duration-700 ease-out" style={{ width: `${shown}%` }} />
     </div>
   );
 }
@@ -95,3 +103,21 @@ export function TopBar({ title, onBack, right }: { title: string; onBack?: () =>
 }
 
 export const fmtMinutes = (s: number) => (s < 3600 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`);
+
+/** A number that counts up from 0 when it first appears. */
+export function CountUp({ value, ms = 700 }: { value: number; ms?: number }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || value === 0) return setN(value);
+    let raf = 0;
+    const start = performance.now();
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - start) / ms);
+      setN(Math.round(value * (1 - (1 - k) ** 3)));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms]);
+  return <>{n}</>;
+}

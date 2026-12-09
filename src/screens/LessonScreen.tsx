@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { LESSONS } from "../data/lessons";
 import { ALL_TOPICS } from "../data/curriculum";
-import { Button, CodeBlock, Icon, ProgressBar, TopBar } from "../components/ui";
+import { Button, CodeBlock, CountUp, Icon, ProgressBar, TopBar } from "../components/ui";
+import { confetti, sounds } from "../lib/fx";
 import { ChoiceQuiz, ExercisePanel } from "../components/Exercise";
 import { CodeRunner } from "../components/CodeRunner";
 import { completeLesson, setFocus, useProgress } from "../lib/progress";
@@ -14,7 +15,12 @@ export function LessonScreen({ id, go }: { id: string; go: Navigate }) {
   const lesson = LESSONS[id];
   const topic = ALL_TOPICS.find((t) => t.id === id);
   const p = useProgress();
-  const [step, setStep] = useState(0);
+  const [step, setStepRaw] = useState(0);
+  const [dir, setDir] = useState<"fwd" | "back">("fwd");
+  const setStep = (n: number) => {
+    setDir(n >= step ? "fwd" : "back");
+    setStepRaw(n);
+  };
   const [kAnswered, setKAnswered] = useState<Record<string, boolean>>({});
   const [mIndex, setMIndex] = useState(0);
   const [mResults, setMResults] = useState<boolean[]>([]);
@@ -62,7 +68,7 @@ export function LessonScreen({ id, go }: { id: string; go: Navigate }) {
     </div>,
     <ol key="l" className="space-y-4">
       {lesson.demo.lines.map((l, i) => (
-        <li key={i} className="rounded-2xl bg-surface p-4">
+        <li key={i} className="anim-stagger rounded-2xl bg-surface p-4" style={{ "--i": i } as CSSProperties}>
           <code className="block overflow-x-auto whitespace-pre font-mono text-[14px] text-accent">{l.line}</code>
           <p className="mt-2 text-[15px] leading-relaxed">{l.note}</p>
         </li>
@@ -79,7 +85,7 @@ export function LessonScreen({ id, go }: { id: string; go: Navigate }) {
     </div>,
     <ul key="sum" className="space-y-3">
       {lesson.summary.map((s, i) => (
-        <li key={i} className="flex gap-3 rounded-2xl bg-surface p-4 text-[16px]">
+        <li key={i} className="anim-stagger flex gap-3 rounded-2xl bg-surface p-4 text-[16px]" style={{ "--i": i } as CSSProperties}>
           <Icon name="check" className="mt-0.5 h-5 w-5 flex-none text-success" />
           {s}
         </li>
@@ -100,16 +106,24 @@ export function LessonScreen({ id, go }: { id: string; go: Navigate }) {
               setTimeout(() => {
                 setMResults(next);
                 if (next.length < lesson.mastery.length) setMIndex(mIndex + 1);
-                else if (next.filter(Boolean).length / lesson.mastery.length >= PASS) completeLesson(lesson.id, next.filter(Boolean).length / lesson.mastery.length);
+                else if (next.filter(Boolean).length / lesson.mastery.length >= PASS) {
+                  completeLesson(lesson.id, next.filter(Boolean).length / lesson.mastery.length);
+                  confetti();
+                  sounds.complete();
+                }
               }, 1400);
             }}
           />
         </>
       ) : mScore >= PASS ? (
-        <div className="fade-in rounded-2xl bg-success-soft p-6 text-center">
+        <div className="anim-pop rounded-2xl bg-success-soft p-6 text-center">
+          <svg viewBox="0 0 48 48" className="mx-auto mb-3 h-14 w-14 text-success" aria-hidden>
+            <circle cx="24" cy="24" r="22" fill="currentColor" opacity="0.15" />
+            <path d="M14 25l7 7 13-15" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="anim-draw" />
+          </svg>
           <p className="text-[22px] font-semibold text-success">Lesson complete</p>
           <p className="mt-2">
-            You scored {mResults.filter(Boolean).length} of {lesson.mastery.length}. {mScore >= 1 ? "Concept mastered." : "Review the summary once more to master it."}
+            You scored <CountUp value={mResults.filter(Boolean).length} ms={500} /> of {lesson.mastery.length}. {mScore >= 1 ? "Concept mastered." : "Review the summary once more to master it."}
           </p>
           <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
             {nextId(lesson.id) && <Button onClick={() => go(`lesson-${nextId(lesson.id)}`)}>Next lesson</Button>}
@@ -117,7 +131,7 @@ export function LessonScreen({ id, go }: { id: string; go: Navigate }) {
           </div>
         </div>
       ) : (
-        <div className="fade-in rounded-2xl bg-danger-soft p-6 text-center">
+        <div className="anim-shake rounded-2xl bg-danger-soft p-6 text-center">
           <p className="text-[20px] font-semibold">Not ready to move on yet</p>
           <p className="mt-2">
             You scored {mResults.filter(Boolean).length} of {lesson.mastery.length}. Review the lesson, then try the mastery check again.
@@ -147,8 +161,8 @@ export function LessonScreen({ id, go }: { id: string; go: Navigate }) {
       <p className="mt-6 text-[13px] font-medium text-accent">
         Step {step + 1} of {STEPS.length}
       </p>
-      <h2 className="mb-5 mt-1 text-[26px] font-bold leading-tight">{STEPS[step]}</h2>
-      <div key={step} className="fade-in">
+      <h2 key={`h${step}`} className={`mb-5 mt-1 text-[26px] font-bold leading-tight ${dir === "fwd" ? "anim-in-right" : "anim-in-left"}`}>{STEPS[step]}</h2>
+      <div key={`b${step}`} className={dir === "fwd" ? "anim-in-right" : "anim-in-left"}>
         {body[step]}
       </div>
       {step === 6 && !canContinue && <p className="mt-4 text-[14px] text-muted">Pass the exercise to continue. Hints are there if you need them.</p>}

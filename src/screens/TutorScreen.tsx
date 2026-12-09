@@ -38,7 +38,7 @@ export function TutorScreen({ go }: { go: Navigate }) {
     const t = text;
     setText("");
     setMsgs((m) => [...m, { from: "me", text: label }]);
-    const reply = await tutor.respond({ action, text: t }, p);
+    const [reply] = await Promise.all([tutor.respond({ action, text: t }, p), new Promise((r) => setTimeout(r, 450))]);
     if (reply.hintFor) showHint(reply.hintFor);
     setMsgs((m) => [...m, { from: "tutor", text: reply.text, reply }]);
     setBusy(false);
@@ -68,11 +68,11 @@ export function TutorScreen({ go }: { go: Navigate }) {
         )}
         {msgs.map((m, i) =>
           m.from === "me" ? (
-            <div key={i} className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-4 py-3 text-[15px] text-accent-ink">
+            <div key={i} className="anim-msg ml-auto max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-4 py-3 text-[15px] text-accent-ink">
               {m.text}
             </div>
           ) : (
-            <div key={i} className="fade-in max-w-[92%] space-y-3 rounded-2xl rounded-bl-md bg-surface px-4 py-3">
+            <div key={i} className="anim-msg max-w-[92%] space-y-3 rounded-2xl rounded-bl-md bg-surface px-4 py-3">
               <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{m.text}</p>
               {m.reply?.code && (
                 <>
@@ -90,6 +90,13 @@ export function TutorScreen({ go }: { go: Navigate }) {
               )}
             </div>
           ),
+        )}
+        {busy && (
+          <div className="typing anim-msg flex w-16 items-center justify-center gap-1 rounded-2xl rounded-bl-md bg-surface px-4 py-4" aria-label="Tutor is typing">
+            <span />
+            <span />
+            <span />
+          </div>
         )}
         <div ref={end} />
       </div>

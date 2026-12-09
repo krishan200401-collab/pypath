@@ -1,6 +1,7 @@
 import { LEVELS } from "../data/curriculum";
 import { LESSONS } from "../data/lessons";
-import { Button, Card, Icon, ProgressBar, SectionTitle } from "../components/ui";
+import type { CSSProperties } from "react";
+import { Button, Card, CountUp, Icon, ProgressBar, SectionTitle } from "../components/ui";
 import { availableExercises, lastCompleted, nextTopic, stats, useProgress } from "../lib/progress";
 import type { Navigate } from "../App";
 
@@ -39,7 +40,10 @@ export function HomeScreen({ go }: { go: Navigate }) {
             Level {level.id} · <span className="text-ink">{level.title}</span>
           </span>
           <span className="flex items-center gap-1 font-medium text-streak">
-            <Icon name="flame" className="h-4 w-4" /> {s.streak} day streak
+            <span className={s.streak > 0 ? "anim-flicker inline-flex" : "inline-flex"}>
+              <Icon name="flame" className="h-4 w-4" />
+            </span>{" "}
+            {s.streak} day streak
           </span>
         </div>
         <div className="mt-4 rounded-2xl bg-surface p-4">
@@ -69,8 +73,8 @@ export function HomeScreen({ go }: { go: Navigate }) {
 
       <SectionTitle>Today's plan</SectionTitle>
       <div className="space-y-2">
-        {plan.map((item) => (
-          <Card key={item.label} onClick={item.ready ? () => go(item.to) : undefined} className={`flex items-center gap-4 p-4! ${item.ready ? "" : "opacity-60"}`}>
+        {plan.map((item, i) => (
+          <Card key={item.label} onClick={item.ready ? () => go(item.to) : undefined} style={{ "--i": i } as CSSProperties} className={`anim-stagger flex items-center gap-4 p-4! ${item.ready ? "" : "opacity-60"}`}>
             <div className="flex-1">
               <p className="text-[13px] text-muted">{item.label}</p>
               <p className="mt-0.5 font-medium">{item.title}</p>
@@ -89,7 +93,9 @@ export function HomeScreen({ go }: { go: Navigate }) {
           ["Day streak", s.streak],
         ].map(([label, v]) => (
           <div key={label} className="rounded-2xl bg-surface p-4">
-            <p className="text-[24px] font-bold">{v}</p>
+            <p className="text-[24px] font-bold">
+              <CountUp value={v as number} />
+            </p>
             <p className="text-[13px] text-muted">{label}</p>
           </div>
         ))}

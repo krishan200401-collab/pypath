@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Choice, CodeExercise } from "../data/types";
 import { Button, CodeBlock, Pill } from "./ui";
 import { CodeRunner } from "./CodeRunner";
+import { sounds } from "../lib/fx";
 import { recordAnswer, recordExercise, showHint, useProgress } from "../lib/progress";
 
 export function ChoiceQuiz({ q, lessonId, onAnswered }: { q: Choice; lessonId: string; onAnswered?: (correct: boolean) => void }) {
@@ -11,6 +12,7 @@ export function ChoiceQuiz({ q, lessonId, onAnswered }: { q: Choice; lessonId: s
 
   function check() {
     setChecked(true);
+    (correct ? sounds.correct : sounds.wrong)();
     recordAnswer(q.id, lessonId, correct, q.prompt);
     onAnswered?.(correct);
   }
@@ -21,7 +23,7 @@ export function ChoiceQuiz({ q, lessonId, onAnswered }: { q: Choice; lessonId: s
       {q.code && <CodeBlock code={q.code} />}
       <div className="space-y-2" role="radiogroup" aria-label={q.prompt}>
         {q.options.map((o, i) => {
-          const state = !checked ? (picked === i ? "ring-2 ring-accent bg-accent-soft" : "bg-surface-2") : i === q.answer ? "bg-success-soft ring-2 ring-success" : i === picked ? "bg-danger-soft ring-2 ring-danger" : "bg-surface-2 opacity-60";
+          const state = !checked ? (picked === i ? "ring-2 ring-accent bg-accent-soft" : "bg-surface-2") : i === q.answer ? `bg-success-soft ring-2 ring-success ${correct ? "anim-pop" : ""}` : i === picked ? "bg-danger-soft ring-2 ring-danger anim-shake" : "bg-surface-2 opacity-60";
           return (
             <button key={i} role="radio" aria-checked={picked === i} disabled={checked} onClick={() => setPicked(i)} className={`block min-h-12 w-full rounded-xl px-4 py-3 text-left text-[15px] transition ${state}`}>
               {o}
@@ -34,7 +36,7 @@ export function ChoiceQuiz({ q, lessonId, onAnswered }: { q: Choice; lessonId: s
           Check answer
         </Button>
       ) : (
-        <div className={`fade-in rounded-xl p-4 ${correct ? "bg-success-soft" : "bg-danger-soft"}`} role="status">
+        <div className={`anim-pop rounded-xl p-4 ${correct ? "bg-success-soft" : "bg-danger-soft"}`} role="status">
           <p className={`font-semibold ${correct ? "text-success" : "text-danger"}`}>{correct ? "Correct" : "Not quite"}</p>
           <p className="mt-1 text-[15px]">{q.explanation}</p>
         </div>
@@ -52,7 +54,7 @@ export function HintLadder({ ex }: { ex: CodeExercise }) {
   return (
     <div className="space-y-2">
       {items.slice(0, shown).map((h, i) => (
-        <div key={i} className="fade-in rounded-xl bg-accent-soft p-4">
+        <div key={i} className="anim-pop rounded-xl bg-accent-soft p-4">
           <p className="mb-1 text-[13px] font-semibold text-accent">{HINT_LABELS[i]}</p>
           {i >= 2 ? <pre className="whitespace-pre-wrap font-mono text-[14px]">{h}</pre> : <p className="text-[15px]">{h}</p>}
         </div>

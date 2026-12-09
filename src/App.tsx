@@ -68,13 +68,17 @@ export default function App() {
               aria-current={active ? "page" : undefined}
               className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition md:min-h-11 md:flex-none md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:text-[15px] ${active ? "text-accent md:bg-accent-soft" : "text-muted hover:text-ink md:hover:bg-surface-2"}`}
             >
-              <Icon name={t.id} className="h-6 w-6 md:h-5 md:w-5" />
+              <span key={active ? "on" : "off"} className={active ? "anim-bounce" : ""}>
+                <Icon name={t.id} className="h-6 w-6 md:h-5 md:w-5" />
+              </span>
               {t.label}
             </button>
           );
         })}
       </nav>
-      <main className={`flex-1 px-5 md:px-8 ${inLesson ? "pb-6" : "pb-24 md:pb-8"}`}>{screen}</main>
+      <main className={`flex-1 px-5 md:px-8 ${inLesson ? "pb-6" : "pb-24 md:pb-8"}`}>
+        <div key={inLesson ? route : tab + route} className="anim-screen">{screen}</div>
+      </main>
     </div>
   );
 }

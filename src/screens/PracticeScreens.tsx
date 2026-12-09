@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Button, Card, Icon, Pill, SectionTitle, TopBar } from "../components/ui";
 import { ExercisePanel, ChoiceQuiz } from "../components/Exercise";
 import { CodeRunner } from "../components/CodeRunner";
@@ -25,10 +26,10 @@ export function PracticeScreen({ go }: { go: Navigate }) {
       </Card>
       <SectionTitle>Exercises from your lessons</SectionTitle>
       <div className="space-y-2">
-        {list.map(({ lesson, exercise }) => {
+        {list.map(({ lesson, exercise }, i) => {
           const st = p.exercises[exercise.id];
           return (
-            <Card key={exercise.id} onClick={() => go(`exercise-${exercise.id}`)} className="flex items-center gap-4 p-4!">
+            <Card key={exercise.id} onClick={() => go(`exercise-${exercise.id}`)} style={{ "--i": i } as CSSProperties} className="anim-stagger flex items-center gap-4 p-4!">
               <div className="flex-1">
                 <p className="font-medium">{exercise.title}</p>
                 <p className="mt-0.5 text-[13px] text-muted">{lesson.title}</p>

@@ -3,6 +3,7 @@ import { CodeEditor } from "./CodeEditor";
 import { Button, Icon } from "./ui";
 import { onStatus, runPython, sameOutput, warmUp, type PyStatus, type RunResult } from "../lib/python";
 import { explainError } from "../lib/errors";
+import { sounds } from "../lib/fx";
 import type { CodeExercise } from "../data/types";
 
 export type Verdict = { passed: boolean; message: string };
@@ -62,6 +63,7 @@ export function CodeRunner({ initialCode, startCode, exercise, onRun, onCodeChan
     const v = exercise ? evaluate(exercise, r) : undefined;
     setResult(r);
     setVerdict(v ?? null);
+    if (v) (v.passed ? sounds.correct : sounds.wrong)();
     setRunning(false);
     onRun?.(r, v);
   }
@@ -92,7 +94,7 @@ export function CodeRunner({ initialCode, startCode, exercise, onRun, onCodeChan
         </label>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button onClick={run} disabled={running}>
+        <Button onClick={run} disabled={running} className={running ? "anim-pulse" : ""}>
           <Icon name="play" className="h-4 w-4" />
           {loading ? "Starting Python…" : running ? "Running…" : "Run"}
         </Button>
@@ -158,7 +160,7 @@ export function CodeRunner({ initialCode, startCode, exercise, onRun, onCodeChan
       )}
 
       {verdict && (
-        <div className={`fade-in rounded-xl p-4 ${verdict.passed ? "bg-success-soft" : "bg-danger-soft"}`} role="status">
+        <div className={`${verdict.passed ? "anim-pop" : "anim-shake"} rounded-xl p-4 ${verdict.passed ? "bg-success-soft" : "bg-danger-soft"}`} role="status">
           <p className={`font-semibold ${verdict.passed ? "text-success" : "text-danger"}`}>{verdict.passed ? "Exercise passed" : "Not quite yet"}</p>
           <p className="mt-1 text-[15px]">{verdict.message}</p>
           {!verdict.passed && !result?.error && exercise?.expectedOutput !== undefined && !sameOutput(result?.output ?? "", exercise.expectedOutput) && (

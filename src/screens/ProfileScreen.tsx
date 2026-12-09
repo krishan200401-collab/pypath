@@ -1,5 +1,7 @@
 import { LEVELS } from "../data/curriculum";
-import { ProgressBar, SectionTitle, TopBar, fmtMinutes } from "../components/ui";
+import { useState } from "react";
+import { CountUp, ProgressBar, SectionTitle, TopBar, fmtMinutes } from "../components/ui";
+import { isSoundOn, setSoundOn, sounds } from "../lib/fx";
 import { canPersist, nextTopic, stats, today, useProgress } from "../lib/progress";
 
 export function ProfileScreen() {
@@ -11,6 +13,7 @@ export function ProfileScreen() {
     d.setDate(d.getDate() - (6 - i));
     return { label: d.toLocaleDateString(undefined, { weekday: "short" }), secs: p.time[today(d)] ?? 0 };
   });
+  const [sound, setSound] = useState(isSoundOn());
   const max = Math.max(60, ...week.map((w) => w.secs));
 
   return (
@@ -36,7 +39,7 @@ export function ProfileScreen() {
           ["Day streak", s.streak],
         ].map(([label, v]) => (
           <div key={label} className="rounded-2xl bg-surface p-4">
-            <p className="text-[22px] font-bold">{v}</p>
+            <p className="text-[22px] font-bold">{typeof v === "number" ? <CountUp value={v} /> : v}</p>
             <p className="text-[13px] text-muted">{label}</p>
           </div>
         ))}
@@ -55,6 +58,26 @@ export function ProfileScreen() {
         </div>
         <p className="mt-3 text-[13px] text-muted">Minutes of active learning per day.</p>
       </div>
+
+      <SectionTitle>Settings</SectionTitle>
+      <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-2xl bg-surface px-5 py-3">
+        <span>
+          <span className="block font-medium">Sound effects</span>
+          <span className="block text-[13px] text-muted">Short sounds for answers and finished lessons</span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={sound}
+          onChange={(e) => {
+            setSoundOn(e.target.checked);
+            setSound(e.target.checked);
+            if (e.target.checked) sounds.correct();
+          }}
+          className="peer sr-only"
+        />
+        <span aria-hidden className="relative h-7 w-12 flex-none rounded-full bg-surface-2 transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5" />
+      </label>
 
       <p className="mt-6 text-[13px] text-muted">
         {canPersist() ? "Your progress is saved in this browser on this device." : "Progress can't be saved in this browser, so it will be lost when you close the page."} Achievements and projects arrive in a later update.
