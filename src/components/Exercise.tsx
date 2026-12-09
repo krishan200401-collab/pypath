@@ -1,10 +1,66 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Choice, CodeExercise } from "../data/types";
-import { Button, CodeBlock, Pill } from "./ui";
+import { Button, CodeBlock, DifficultyBadge, Icon, Pill } from "./ui";
 import { CodeRunner } from "./CodeRunner";
 import { sounds } from "../lib/fx";
 import { recordAnswer, recordExercise, showHint, useProgress } from "../lib/progress";
 
+const LETTERS = ["A", "B", "C", "D", "E", "F"];
+
+/** The question, optional code and lettered options. Presentation only: the caller owns checking. */
+export function QuizOptions({ q, picked, checked, onPick }: { q: Choice; picked: number | null; checked: boolean; onPick: (i: number) => void }) {
+  const correct = picked === q.answer;
+  return (
+    <div className="space-y-4">
+      <p className="t-reading font-medium">{q.prompt}</p>
+      {q.code && <CodeBlock code={q.code} />}
+      <div className="space-y-2" role="radiogroup" aria-label={q.prompt}>
+        {q.options.map((o, i) => {
+          const isAnswer = i === q.answer;
+          const state = !checked
+            ? picked === i
+              ? "bg-accent-soft ring-2 ring-accent"
+              : "bg-surface ring-1 ring-line hover:ring-accent/50"
+            : isAnswer
+              ? `bg-success-soft ring-2 ring-success ${correct ? "anim-pop" : ""}`
+              : i === picked
+                ? "bg-secondary-soft ring-2 ring-secondary anim-shake"
+                : "bg-surface ring-1 ring-line opacity-55";
+          const key = checked && isAnswer ? "check" : null;
+          return (
+            <button key={i} role="radio" aria-checked={picked === i} disabled={checked} onClick={() => onPick(i)} className={`flex min-h-13 w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left t-body transition ${state}`}>
+              <span
+                className={`t-label grid h-8 w-8 flex-none place-items-center rounded-lg ${
+                  checked && isAnswer ? "bg-success text-accent-ink" : checked && i === picked ? "bg-secondary-fill text-[#1b1631]" : picked === i ? "bg-accent text-accent-ink" : "bg-surface-2 text-muted"
+                }`}
+                aria-hidden
+              >
+                {key ? <Icon name="check" className="h-4 w-4" /> : LETTERS[i]}
+              </span>
+              <span className="flex-1">{o}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Feedback after checking an answer: encouraging for right, explanatory (never harsh) for wrong. */
+export function QuizFeedback({ q, correct, children }: { q: Choice; correct: boolean; children?: ReactNode }) {
+  return (
+    <div className={`anim-sheet rounded-2xl p-4 ${correct ? "bg-success-soft" : "bg-secondary-soft"}`} role="status">
+      <p className={`t-card flex items-center gap-2 ${correct ? "text-success" : "text-secondary"}`}>
+        <Icon name={correct ? "check" : "bulb"} className="h-5 w-5" />
+        {correct ? "Nice! That's right." : "Not quite. Here's why:"}
+      </p>
+      <p className="t-support mt-1">{q.explanation}</p>
+      {children}
+    </div>
+  );
+}
+
+/** A self-contained question with its own Check button (used outside lessons). */
 export function ChoiceQuiz({ q, lessonId, onAnswered }: { q: Choice; lessonId: string; onAnswered?: (correct: boolean) => void }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
@@ -19,27 +75,13 @@ export function ChoiceQuiz({ q, lessonId, onAnswered }: { q: Choice; lessonId: s
 
   return (
     <div className="space-y-3">
-      <p className="text-[17px] font-medium">{q.prompt}</p>
-      {q.code && <CodeBlock code={q.code} />}
-      <div className="space-y-2" role="radiogroup" aria-label={q.prompt}>
-        {q.options.map((o, i) => {
-          const state = !checked ? (picked === i ? "ring-2 ring-accent bg-accent-soft" : "bg-surface-2") : i === q.answer ? `bg-success-soft ring-2 ring-success ${correct ? "anim-pop" : ""}` : i === picked ? "bg-danger-soft ring-2 ring-danger anim-shake" : "bg-surface-2 opacity-60";
-          return (
-            <button key={i} role="radio" aria-checked={picked === i} disabled={checked} onClick={() => setPicked(i)} className={`block min-h-12 w-full rounded-xl px-4 py-3 text-left text-[15px] transition ${state}`}>
-              {o}
-            </button>
-          );
-        })}
-      </div>
+      <QuizOptions q={q} picked={picked} checked={checked} onPick={setPicked} />
       {!checked ? (
         <Button block onClick={check} disabled={picked === null}>
           Check answer
         </Button>
       ) : (
-        <div className={`anim-pop rounded-xl p-4 ${correct ? "bg-success-soft" : "bg-danger-soft"}`} role="status">
-          <p className={`font-semibold ${correct ? "text-success" : "text-danger"}`}>{correct ? "Correct" : "Not quite"}</p>
-          <p className="mt-1 text-[15px]">{q.explanation}</p>
-        </div>
+        <QuizFeedback q={q} correct={correct} />
       )}
     </div>
   );
@@ -54,9 +96,17 @@ export function HintLadder({ ex }: { ex: CodeExercise }) {
   return (
     <div className="space-y-2">
       {items.slice(0, shown).map((h, i) => (
-        <div key={i} className="anim-pop rounded-xl bg-accent-soft p-4">
-          <p className="mb-1 text-[13px] font-semibold text-accent">{HINT_LABELS[i]}</p>
-          {i >= 2 ? <pre className="whitespace-pre-wrap font-mono text-[14px]">{h}</pre> : <p className="text-[15px]">{h}</p>}
+        <div key={i} className="anim-pop rounded-2xl bg-accent-soft p-4">
+          <p className="t-label mb-1 flex items-center gap-2 text-accent">
+            <Icon name={i === 3 ? "check" : "bulb"} className="h-4 w-4" />
+            {HINT_LABELS[i]}
+            <span className="ml-auto flex gap-1" aria-hidden>
+              {[0, 1, 2, 3].map((d) => (
+                <span key={d} className={`h-1.5 w-1.5 rounded-full ${d <= i ? "bg-accent" : "bg-accent/25"}`} />
+              ))}
+            </span>
+          </p>
+          {i >= 2 ? <pre className="whitespace-pre-wrap rounded-xl bg-studio p-3 font-mono text-[14px] text-studio-ink">{h}</pre> : <p className="t-support">{h}</p>}
         </div>
       ))}
       {shown < 3 && (
@@ -79,13 +129,13 @@ export function ExercisePanel({ ex, lessonId, onPassed }: { ex: CodeExercise; le
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <Pill tone="accent">{ex.difficulty}</Pill>
+        <DifficultyBadge level={ex.difficulty} />
         {solved && <Pill tone="success">Solved</Pill>}
       </div>
-      <p className="whitespace-pre-line text-[16px] leading-relaxed">{ex.expectedOutput ? ex.instructions.replace(ex.expectedOutput, "").trim() : ex.instructions}</p>
+      <p className="t-body whitespace-pre-line">{ex.expectedOutput ? ex.instructions.replace(ex.expectedOutput, "").trim() : ex.instructions}</p>
       {ex.expectedOutput && ex.instructions.includes(ex.expectedOutput) && (
         <div>
-          <p className="mb-1 text-[13px] font-medium text-muted">Expected output</p>
+          <p className="t-label mb-1 text-muted">Expected output</p>
           <CodeBlock code={ex.expectedOutput} />
         </div>
       )}

@@ -1,14 +1,29 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { LESSONS } from "../data/lessons";
 import { ALL_TOPICS } from "../data/curriculum";
-import { Button, CodeBlock, CountUp, Icon, ProgressBar, TopBar } from "../components/ui";
+import { Button, Card, CodeBlock, CountUp, Icon, IconTile, Pill, ProgressRing, TopBar } from "../components/ui";
+import { Companion } from "../components/Companion";
+import { Sheet } from "../components/Sheet";
 import { confetti, sounds } from "../lib/fx";
-import { ChoiceQuiz, ExercisePanel } from "../components/Exercise";
+import { ExercisePanel, QuizFeedback, QuizOptions } from "../components/Exercise";
 import { CodeRunner } from "../components/CodeRunner";
-import { completeLesson, setFocus, useProgress } from "../lib/progress";
+import { completeLesson, recordAnswer, setFocus, useProgress } from "../lib/progress";
 import type { Navigate } from "../App";
 
-const STEPS = ["Concept", "Why it matters", "Real-world analogy", "Syntax", "Code demonstration", "Line by line", "Your turn", "Knowledge check", "Summary", "Mastery check"];
+const STEPS: { name: string; icon: string; color: string }[] = [
+  { name: "Concept", icon: "bulb", color: "var(--lv1)" },
+  { name: "Why it matters", icon: "target", color: "var(--lv2)" },
+  { name: "Real-world analogy", icon: "sparkle", color: "var(--lv6)" },
+  { name: "Syntax", icon: "brackets", color: "var(--lv4)" },
+  { name: "Code demonstration", icon: "play", color: "var(--lv3)" },
+  { name: "Line by line", icon: "list", color: "var(--lv7)" },
+  { name: "Your turn", icon: "keyboard", color: "var(--lv1)" },
+  { name: "Knowledge check", icon: "question", color: "var(--lv5)" },
+  { name: "Summary", icon: "check", color: "var(--lv3)" },
+  { name: "Mastery check", icon: "trophy", color: "var(--lv2)" },
+];
+const KNOWLEDGE = 7;
+const MASTERY = 9;
 const PASS = 2 / 3;
 
 export function LessonScreen({ id, go }: { id: string; go: Navigate }) {
@@ -17,42 +32,89 @@ export function LessonScreen({ id, go }: { id: string; go: Navigate }) {
   const p = useProgress();
   const [step, setStepRaw] = useState(0);
   const [dir, setDir] = useState<"fwd" | "back">("fwd");
-  const setStep = (n: number) => {
-    setDir(n >= step ? "fwd" : "back");
-    setStepRaw(n);
-  };
-  const [kAnswered, setKAnswered] = useState<Record<string, boolean>>({});
-  const [mIndex, setMIndex] = useState(0);
+  // Question flow shared by the knowledge and mastery steps: one question at a time.
+  const [qIndex, setQIndex] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [checked, setChecked] = useState(false);
   const [mResults, setMResults] = useState<boolean[]>([]);
-  const [mAttempt, setMAttempt] = useState(0);
+  const [line, setLine] = useState(0);
+  const [leaving, setLeaving] = useState(false);
 
   if (!lesson) {
     return (
-      <div>
+      <div className="mx-auto max-w-2xl">
         <TopBar title={topic?.title ?? "Lesson"} onBack={() => go("learn")} />
-        <div className="rounded-2xl bg-surface p-6">
-          <p className="text-[17px] font-semibold">This lesson is being written</p>
-          <p className="mt-2 text-muted">Lesson content is added level by level. "{topic?.title}" will be available in an upcoming update. You can keep practising what you've learned or use the playground.</p>
-          <div className="mt-5 flex flex-wrap gap-2">
+        <Card tier="hero" className="text-center">
+          <div className="mx-auto mb-3 w-fit">
+            <Companion pose="thinking" />
+          </div>
+          <p className="t-section">This lesson is being written</p>
+          <p className="t-support mt-2 text-muted">Lesson content is added level by level. "{topic?.title}" will be available in an upcoming update. Meanwhile you can practise what you've learned.</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Button onClick={() => go("practice")}>Practice</Button>
             <Button variant="secondary" onClick={() => go("playground")}>Open playground</Button>
           </div>
-        </div>
+        </Card>
       </div>
     );
   }
 
+  const setStep = (n: number) => {
+    setDir(n >= step ? "fwd" : "back");
+    setStepRaw(n);
+    setQIndex(0);
+    setPicked(null);
+    setChecked(false);
+    setLine(0);
+    if (n === MASTERY) setMResults([]);
+  };
+
   const exSolved = !!p.exercises[lesson.exercise.id]?.solved;
   const solutionSeen = (p.exercises[lesson.exercise.id]?.hintsShown ?? 0) >= 4;
-  const mDone = mResults.length === lesson.mastery.length;
-  const mScore = mResults.filter(Boolean).length / lesson.mastery.length;
-
-  const canContinue = [true, true, true, true, true, true, exSolved || solutionSeen, lesson.knowledge.every((q) => q.id in kAnswered), true, false][step];
+  const questions = step === KNOWLEDGE ? lesson.knowledge : step === MASTERY ? lesson.mastery : [];
+  const q = questions[qIndex];
+  const mDone = step === MASTERY && mResults.length === lesson.mastery.length;
+  const isQuiz = !!q && !mDone;
+  const mRight = mResults.filter(Boolean).length;
+  const passed = mDone && mRight / lesson.mastery.length >= PASS;
+  const next = nextTopic(lesson.id);
+  const demoLines = lesson.demo.code.split("\n");
+  const lineIndex = (i: number) => demoLines.findIndex((l) => l.trim() === lesson.demo.lines[i].line.trim());
 
   const askTutor = () => {
     setFocus({ lessonId: lesson.id, exerciseId: lesson.exercise.id });
     go("tutor");
   };
+  const close = () => (step > 0 && !mDone ? setLeaving(true) : go("learn"));
+
+  function check() {
+    if (picked === null) return;
+    const correct = picked === q.answer;
+    setChecked(true);
+    (correct ? sounds.correct : sounds.wrong)();
+    recordAnswer(q.id, lesson.id, correct, q.prompt);
+  }
+
+  function afterFeedback() {
+    if (step === MASTERY) {
+      const results = [...mResults, picked === q.answer];
+      setMResults(results);
+      if (results.length === lesson.mastery.length) {
+        const score = results.filter(Boolean).length / lesson.mastery.length;
+        if (score >= PASS) {
+          completeLesson(lesson.id, score);
+          confetti();
+          sounds.complete();
+        }
+        return;
+      }
+    } else if (qIndex === questions.length - 1) {
+      return setStep(step + 1);
+    }
+    setQIndex(qIndex + 1);
+    setPicked(null);
+    setChecked(false);
+  }
 
   const body: ReactNode[] = [
     <Text key="c">{lesson.intro}</Text>,
@@ -63,129 +125,214 @@ export function LessonScreen({ id, go }: { id: string; go: Navigate }) {
       <CodeBlock code={lesson.syntax.code} />
     </div>,
     <div key="d" className="space-y-4">
-      <Text>Here is a small working program. Press Run to see what it does. You can edit it and experiment.</Text>
+      <Text>Here is a small working program. Press Run to see what it does, then try changing it.</Text>
       <CodeRunner initialCode={lesson.demo.code} />
     </div>,
-    <ol key="l" className="space-y-4">
-      {lesson.demo.lines.map((l, i) => (
-        <li key={i} className="anim-stagger rounded-2xl bg-surface p-4" style={{ "--i": i } as CSSProperties}>
-          <code className="block overflow-x-auto whitespace-pre font-mono text-[14px] text-accent">{l.line}</code>
-          <p className="mt-2 text-[15px] leading-relaxed">{l.note}</p>
-        </li>
-      ))}
-    </ol>,
+    <div key="l" className="space-y-4">
+      <CodeBlock code={lesson.demo.code} highlightLine={lineIndex(line)} />
+      <div key={line} className="anim-msg rounded-2xl bg-surface p-4 shadow-[var(--shadow)]">
+        <p className="t-label text-muted">
+          Line {lineIndex(line) + 1} · {line + 1} of {lesson.demo.lines.length}
+        </p>
+        <code className="mt-1 block overflow-x-auto whitespace-pre font-mono text-[14px] text-accent">{lesson.demo.lines[line].line}</code>
+        <p className="t-body mt-2">{lesson.demo.lines[line].note}</p>
+      </div>
+      <div className="flex gap-2">
+        <Button variant="secondary" disabled={line === 0} onClick={() => setLine(line - 1)}>
+          Previous line
+        </Button>
+        <Button variant="secondary" disabled={line === lesson.demo.lines.length - 1} onClick={() => setLine(line + 1)}>
+          Next line
+        </Button>
+      </div>
+    </div>,
     <div key="e">
-      <h2 className="mb-3 text-[20px] font-semibold">{lesson.exercise.title}</h2>
+      <h3 className="t-section mb-3">{lesson.exercise.title}</h3>
       <ExercisePanel ex={lesson.exercise} lessonId={lesson.id} />
     </div>,
-    <div key="k" className="space-y-8">
-      {lesson.knowledge.map((q) => (
-        <ChoiceQuiz key={q.id} q={q} lessonId={lesson.id} onAnswered={(c) => setKAnswered((a) => ({ ...a, [q.id]: c }))} />
-      ))}
-    </div>,
-    <ul key="sum" className="space-y-3">
+    null,
+    <ul key="sum" className="space-y-2">
       {lesson.summary.map((s, i) => (
-        <li key={i} className="anim-stagger flex gap-3 rounded-2xl bg-surface p-4 text-[16px]" style={{ "--i": i } as CSSProperties}>
+        <li key={i} className="anim-stagger t-body flex gap-3 rounded-2xl bg-surface p-4 shadow-[var(--shadow)]" style={{ "--i": i } as CSSProperties}>
           <Icon name="check" className="mt-0.5 h-5 w-5 flex-none text-success" />
           {s}
         </li>
       ))}
     </ul>,
-    <div key="m">
-      {!mDone ? (
-        <>
-          <p className="mb-4 text-[15px] text-muted">
-            Question {mIndex + 1} of {lesson.mastery.length}. Get at least {Math.ceil(PASS * lesson.mastery.length)} right to complete the lesson.
-          </p>
-          <ChoiceQuiz
-            key={`${mAttempt}-${mIndex}`}
-            q={lesson.mastery[mIndex]}
-            lessonId={lesson.id}
-            onAnswered={(c) => {
-              const next = [...mResults, c];
-              setTimeout(() => {
-                setMResults(next);
-                if (next.length < lesson.mastery.length) setMIndex(mIndex + 1);
-                else if (next.filter(Boolean).length / lesson.mastery.length >= PASS) {
-                  completeLesson(lesson.id, next.filter(Boolean).length / lesson.mastery.length);
-                  confetti();
-                  sounds.complete();
-                }
-              }, 1400);
-            }}
-          />
-        </>
-      ) : mScore >= PASS ? (
-        <div className="anim-pop rounded-2xl bg-success-soft p-6 text-center">
-          <svg viewBox="0 0 48 48" className="mx-auto mb-3 h-14 w-14 text-success" aria-hidden>
-            <circle cx="24" cy="24" r="22" fill="currentColor" opacity="0.15" />
-            <path d="M14 25l7 7 13-15" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="anim-draw" />
-          </svg>
-          <p className="text-[22px] font-semibold text-success">Lesson complete</p>
-          <p className="mt-2">
-            You scored <CountUp value={mResults.filter(Boolean).length} ms={500} /> of {lesson.mastery.length}. {mScore >= 1 ? "Concept mastered." : "Review the summary once more to master it."}
-          </p>
-          <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
-            {nextId(lesson.id) && <Button onClick={() => go(`lesson-${nextId(lesson.id)}`)}>Next lesson</Button>}
-            <Button variant="secondary" onClick={() => go("home")}>Back to home</Button>
-          </div>
-        </div>
-      ) : (
-        <div className="anim-shake rounded-2xl bg-danger-soft p-6 text-center">
-          <p className="text-[20px] font-semibold">Not ready to move on yet</p>
-          <p className="mt-2">
-            You scored {mResults.filter(Boolean).length} of {lesson.mastery.length}. Review the lesson, then try the mastery check again.
-          </p>
-          <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
-            <Button onClick={() => { setMResults([]); setMIndex(0); setMAttempt((a) => a + 1); }}>Try again</Button>
-            <Button variant="secondary" onClick={() => setStep(0)}>Review lesson</Button>
-            <Button variant="secondary" onClick={askTutor}>Ask the tutor</Button>
-          </div>
-        </div>
-      )}
-    </div>,
+    null,
   ];
 
+  // ---------- Mastery result screens ----------
+  if (mDone) {
+    return (
+      <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center py-10 text-center">
+        {passed ? (
+          <div className="anim-pop">
+            <div className="mx-auto w-fit">
+              <Companion pose="happy" size={72} />
+            </div>
+            <h1 className="t-display mt-4">Lesson complete!</h1>
+            <p className="t-support mt-1 text-muted">{lesson.title}</p>
+            <div className="mx-auto mt-6 w-fit">
+              <ProgressRing value={mRight / lesson.mastery.length} size={112} stroke={10} label="Mastery score" color="var(--success)">
+                <span className="t-stat">
+                  <CountUp value={mRight} ms={600} />/{lesson.mastery.length}
+                </span>
+              </ProgressRing>
+            </div>
+            <div className="mt-4">
+              <Pill tone={mRight === lesson.mastery.length ? "success" : "accent"}>
+                <Icon name={mRight === lesson.mastery.length ? "star" : "check"} className="h-3.5 w-3.5" />
+                {mRight === lesson.mastery.length ? "Concept mastered" : "Complete. Review once more to master it."}
+              </Pill>
+            </div>
+            {next && (
+              <Card tier="hero" className="anim-stagger mt-8 text-left" style={{ "--i": 4 } as CSSProperties}>
+                <p className="t-label text-muted">Up next</p>
+                <p className="t-section mt-1">{next.title}</p>
+                <p className="t-support text-muted">{LESSONS[next.id] ? `${LESSONS[next.id].minutes} min` : "Coming soon"}</p>
+                <Button big block className="mt-4" onClick={() => go(`lesson-${next.id}`)}>
+                  Start next lesson
+                </Button>
+              </Card>
+            )}
+            <Button variant="ghost" className="mt-3" onClick={() => go("home")}>
+              Back to home
+            </Button>
+          </div>
+        ) : (
+          <div className="anim-msg">
+            <div className="mx-auto w-fit">
+              <Companion pose="thinking" size={72} />
+            </div>
+            <h1 className="t-title mt-4">Almost there</h1>
+            <p className="t-body mt-2 text-muted">
+              You got {mRight} of {lesson.mastery.length}. You need {Math.ceil(PASS * lesson.mastery.length)} to complete the lesson. A quick review usually does it.
+            </p>
+            <div className="mt-6 flex flex-col gap-2">
+              <Button big onClick={() => setStep(MASTERY)}>
+                Try the mastery check again
+              </Button>
+              <Button variant="secondary" onClick={() => setStep(0)}>
+                Review the lesson
+              </Button>
+              <Button variant="ghost" onClick={askTutor}>
+                Ask the tutor
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ---------- Bottom bar: the one place for the next action ----------
+  const exerciseGate = step === 6 && !(exSolved || solutionSeen);
+  const wait = exerciseGate ? "Pass the exercise to continue. Hints are there if you need them." : isQuiz && !checked && picked === null ? "Choose an answer." : "";
+  const bar = isQuiz ? (
+    checked ? (
+      <QuizFeedback q={q} correct={picked === q.answer}>
+        <div className="mt-3 flex gap-2">
+          <Button big className="flex-1" onClick={afterFeedback}>
+            Continue
+          </Button>
+          {picked !== q.answer && (
+            <Button big variant="secondary" onClick={askTutor}>
+              Ask tutor
+            </Button>
+          )}
+        </div>
+      </QuizFeedback>
+    ) : (
+      <Button big block disabled={picked === null} onClick={check}>
+        Check answer
+      </Button>
+    )
+  ) : (
+    <div className="flex gap-3">
+      <Button big variant="secondary" onClick={() => setStep(step - 1)} disabled={step === 0} className="flex-1 md:flex-none md:px-6">
+        Back
+      </Button>
+      <Button big onClick={() => setStep(step + 1)} disabled={exerciseGate} className="flex-[2] md:flex-none md:px-10">
+        Continue
+      </Button>
+    </div>
+  );
+
   return (
-    <div className="mx-auto max-w-2xl pb-28 md:pb-10">
+    <div className="mx-auto max-w-2xl pb-48 md:pb-10">
       <TopBar
-        title={lesson.title}
-        onBack={() => go("learn")}
+        backIcon="close"
+        onBack={close}
+        title={
+          <span className="flex gap-1" role="progressbar" aria-label={`Step ${step + 1} of ${STEPS.length}`} aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={STEPS.length}>
+            {STEPS.map((_, i) => (
+              <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
+                <span className="block h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: i < step ? "100%" : i === step ? "50%" : "0%" }} />
+              </span>
+            ))}
+          </span>
+        }
         right={
           <Button variant="ghost" onClick={askTutor} className="px-3">
             Ask tutor
           </Button>
         }
       />
-      <ProgressBar value={(step + 1) / STEPS.length} label="Lesson progress" />
-      <p className="mt-6 text-[13px] font-medium text-accent">
-        Step {step + 1} of {STEPS.length}
-      </p>
-      <h2 key={`h${step}`} className={`mb-5 mt-1 text-[26px] font-bold leading-tight ${dir === "fwd" ? "anim-in-right" : "anim-in-left"}`}>{STEPS[step]}</h2>
-      <div key={`b${step}`} className={dir === "fwd" ? "anim-in-right" : "anim-in-left"}>
-        {body[step]}
-      </div>
-      {step === 6 && !canContinue && <p className="mt-4 text-[14px] text-muted">Pass the exercise to continue. Hints are there if you need them.</p>}
 
-      {step < STEPS.length - 1 && (
-        <nav className="fixed inset-x-0 bottom-0 z-20 flex gap-3 bg-bg/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur md:static md:mt-8 md:bg-transparent md:p-0">
-          <Button variant="secondary" onClick={() => setStep(step - 1)} disabled={step === 0} className="flex-1 md:flex-none">
-            Back
-          </Button>
-          <Button onClick={() => setStep(step + 1)} disabled={!canContinue} className="flex-[2] md:flex-none md:px-8">
-            Continue
-          </Button>
-        </nav>
+      <div key={`h${step}`} className={`mb-5 mt-4 flex items-center gap-3 ${dir === "fwd" ? "anim-in-right" : "anim-in-left"}`}>
+        <IconTile name={STEPS[step].icon} color={STEPS[step].color} size={44} />
+        <div>
+          <p className="t-label text-muted">
+            {lesson.title} · Step {step + 1} of {STEPS.length}
+          </p>
+          <h2 className="t-title">{STEPS[step].name}</h2>
+        </div>
+      </div>
+
+      <div key={`b${step}-${qIndex}`} className={dir === "fwd" ? "anim-in-right" : "anim-in-left"}>
+        {isQuiz ? (
+          <>
+            <p className="t-label mb-3 text-muted">
+              Question {qIndex + 1} of {questions.length}
+              {step === MASTERY && ` · get ${Math.ceil(PASS * lesson.mastery.length)} right to complete the lesson`}
+            </p>
+            <QuizOptions q={q} picked={picked} checked={checked} onPick={setPicked} />
+          </>
+        ) : (
+          body[step]
+        )}
+      </div>
+
+      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/95 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur md:static md:mt-8 md:border-0 md:bg-transparent md:p-0" aria-label="Lesson actions">
+        <div className="mx-auto max-w-2xl">
+          {wait && <p className="t-support mb-2 text-muted">{wait}</p>}
+          {bar}
+        </div>
+      </nav>
+
+      {leaving && (
+        <Sheet title="Leave this lesson?" onClose={() => setLeaving(false)}>
+          <p className="t-support mt-2 text-muted">You're on step {step + 1} of 10. If you leave now, you'll start this lesson from the beginning next time.</p>
+          <div className="mt-5 flex flex-col gap-2">
+            <Button big onClick={() => setLeaving(false)}>
+              Keep learning
+            </Button>
+            <Button variant="secondary" onClick={() => go("learn")}>
+              Leave lesson
+            </Button>
+          </div>
+        </Sheet>
       )}
     </div>
   );
 }
 
 function Text({ children }: { children: ReactNode }) {
-  return <p className="text-[17px] leading-relaxed">{children}</p>;
+  return <p className="t-reading max-w-[640px]">{children}</p>;
 }
 
-function nextId(id: string) {
+function nextTopic(id: string) {
   const i = ALL_TOPICS.findIndex((t) => t.id === id);
-  return ALL_TOPICS[i + 1]?.id;
+  return ALL_TOPICS[i + 1];
 }
