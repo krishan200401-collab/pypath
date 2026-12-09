@@ -48,6 +48,7 @@ function play(notes: [number, number, number][], type: OscillatorType = "sine", 
 export const sounds = {
   correct: () => play([[660, 0, 0.12], [880, 0.09, 0.2]]),
   wrong: () => play([[220, 0, 0.18], [185, 0.12, 0.22]], "triangle", 0.1),
+  achievement: () => play([[784, 0, 0.12], [988, 0.08, 0.12], [1319, 0.16, 0.3]], "triangle", 0.09),
   complete: () => play([[523, 0, 0.16], [659, 0.12, 0.16], [784, 0.24, 0.16], [1047, 0.36, 0.4]]),
 };
 
@@ -61,7 +62,8 @@ export function confetti() {
   const W = (canvas.width = innerWidth * dpr);
   const H = (canvas.height = innerHeight * dpr);
   const c = canvas.getContext("2d")!;
-  const colors = ["#3776ab", "#ffd43b", "#4cc38a", "#5b9bd5", "#f08a5d"];
+  // Studio palette (matches the --lv* tokens in index.css).
+  const colors = ["#6a45f5", "#ff7a45", "#12b886", "#f5a524", "#e0459b", "#2e90fa"];
   const parts = Array.from({ length: 110 }, () => ({
     x: W / 2,
     y: H * 0.45,

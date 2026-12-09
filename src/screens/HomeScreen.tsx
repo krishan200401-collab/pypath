@@ -39,7 +39,7 @@ export function HomeScreen({ go }: { go: Navigate }) {
           <span className="text-muted">
             Level {level.id} · <span className="text-ink">{level.title}</span>
           </span>
-          <span className="flex items-center gap-1 font-medium text-streak">
+          <span className="flex items-center gap-1 font-medium text-secondary">
             <span className={s.streak > 0 ? "anim-flicker inline-flex" : "inline-flex"}>
               <Icon name="flame" className="h-4 w-4" />
             </span>{" "}

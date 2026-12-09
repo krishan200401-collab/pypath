@@ -2,26 +2,50 @@
 
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f6f7f9, #0e1116);
-  --surface: light-dark(#ffffff, #171b22);
-  --surface-2: light-dark(#eef1f5, #1f242d);
-  --ink: light-dark(#111827, #e8ebf0);
-  --muted: light-dark(#5b6472, #9aa3b2);
-  --line: light-dark(#e3e7ed, #2a303a);
-  --accent: light-dark(#3776ab, #5b9bd5);
-  --accent-ink: #ffffff;
-  --accent-soft: light-dark(#e6effa, #1c2b3d);
-  --success: light-dark(#1f8a4c, #4cc38a);
-  --success-soft: light-dark(#e5f5ec, #15291f);
-  --danger: light-dark(#c2410c, #f08a5d);
-  --danger-soft: light-dark(#fdeee6, #2e1d16);
-  --streak: light-dark(#b7791f, #f6c544);
-  --code-bg: light-dark(#f3f5f8, #12161c);
-  --tok-kw: light-dark(#7c3aed, #c4a7ff);
-  --tok-str: light-dark(#15803d, #8fd19e);
-  --tok-num: light-dark(#b45309, #f5b971);
-  --tok-com: light-dark(#6b7280, #7d8796);
-  --tok-fn: light-dark(#1d4ed8, #7fb4ff);
+  /* Studio design tokens: one variable per role, light and dark values. */
+  --bg: light-dark(#f7f5fc, #100d19);
+  --surface: light-dark(#ffffff, #1a1627);
+  --surface-raised: light-dark(#ffffff, #231e33);
+  --surface-2: light-dark(#efebf9, #262038);
+  --ink: light-dark(#1b1631, #eeeaf8);
+  --muted: light-dark(#5f5878, #a59fbd);
+  --line: light-dark(#e6e1f2, #2e2842);
+  --accent: light-dark(#6a45f5, #a28bff);
+  --accent-strong: light-dark(#4f2fd6, #8a6ff2);
+  --accent-ink: light-dark(#ffffff, #14102a);
+  --accent-soft: light-dark(#ece6ff, #2a2148);
+  --secondary: light-dark(#c2410c, #ff9466);
+  --secondary-fill: light-dark(#ff7a45, #ff9466);
+  --secondary-soft: light-dark(#fff0e8, #33211b);
+  --success: light-dark(#0e7a55, #43d9a3);
+  --success-soft: light-dark(#e3f7ee, #15291f);
+  --danger: light-dark(#c93a3f, #ff7a80);
+  --danger-soft: light-dark(#fdecec, #2e1a1e);
+  --warning: light-dark(#b45309, #fbbf24);
+  --warning-soft: light-dark(#fef3c7, #2b2412);
+  --shadow: light-dark(0 1px 2px rgb(27 22 49 / 0.06), 0 0 0 transparent);
+  --shadow-raised: light-dark(0 8px 24px -8px rgb(74 46 196 / 0.25), 0 8px 24px -12px rgb(0 0 0 / 0.6));
+  /* Code studio surface: the same in both themes. */
+  --studio: #16131f;
+  --studio-2: #1f1b2c;
+  --studio-line: #2c2640;
+  --studio-ink: #e9e6f5;
+  --studio-muted: #8c86a3;
+  --tok-kw: #c3a6ff;
+  --tok-str: #7ee0b4;
+  --tok-num: #ffc266;
+  --tok-com: #8c86a3;
+  --tok-fn: #7cc4ff;
+  --tok-err: #ff8a8f;
+  /* Level identity colours. */
+  --lv1: #6a45f5; --lv2: #ff7a45; --lv3: #12b886; --lv4: #2e90fa;
+  --lv5: #f5a524; --lv6: #e0459b; --lv7: #0ea5a4; --lv8: #4f46e5;
+  /* Motion tokens. */
+  --dur-fast: 150ms;
+  --dur: 250ms;
+  --dur-slow: 400ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.3, 1.3, 0.5, 1);
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -29,38 +53,62 @@
 @theme {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
   --color-surface-2: var(--surface-2);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  --color-secondary: var(--secondary);
+  --color-secondary-fill: var(--secondary-fill);
+  --color-secondary-soft: var(--secondary-soft);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --color-streak: var(--streak);
-  --color-code: var(--code-bg);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-studio: var(--studio);
+  --color-studio-2: var(--studio-2);
+  --color-studio-line: var(--studio-line);
+  --color-studio-ink: var(--studio-ink);
+  --color-studio-muted: var(--studio-muted);
+  --color-tok-err: var(--tok-err);
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
 
+/* Type scale (see design system): use these classes instead of ad-hoc sizes. */
+@utility t-display { font-family: var(--font-display); font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.01em; }
+@utility t-title { font-family: var(--font-display); font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.01em; }
+@utility t-section { font-size: 18px; line-height: 24px; font-weight: 600; }
+@utility t-card { font-size: 16px; line-height: 22px; font-weight: 600; }
+@utility t-body { font-size: 16px; line-height: 24px; }
+@utility t-reading { font-size: 17px; line-height: 27px; }
+@utility t-support { font-size: 14px; line-height: 20px; }
+@utility t-label { font-size: 13px; line-height: 16px; font-weight: 500; }
+@utility t-stat { font-family: var(--font-display); font-size: 28px; line-height: 32px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
 * { min-width: 0; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); overflow-x: clip; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 24px; overflow-x: clip; -webkit-font-smoothing: antialiased; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.cm-editor { font-size: 15px; background: var(--code-bg); }
+
+/* CodeMirror on the studio surface */
+.cm-editor { font-size: 15px; background: var(--studio); color: var(--studio-ink); }
 .cm-editor.cm-focused { outline: none; }
 .cm-scroller { font-family: var(--font-mono); line-height: 1.6; }
-.cm-gutters { background: var(--code-bg) !important; border: 0 !important; color: var(--tok-com) !important; }
-.cm-activeLine, .cm-activeLineGutter { background: transparent !important; }
-.cm-content { caret-color: var(--ink); }
-.cm-cursor { border-left-color: var(--ink) !important; }
-.cm-selectionBackground, .cm-focused .cm-selectionBackground { background: var(--accent-soft) !important; }
-.fade-in { animation: fade 180ms ease-out; }
-@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
+.cm-gutters { background: var(--studio) !important; border: 0 !important; color: var(--studio-muted) !important; }
+.cm-activeLine { background: rgb(255 255 255 / 0.03) !important; }
+.cm-activeLineGutter { background: transparent !important; color: var(--studio-ink) !important; }
+.cm-content { caret-color: #fff; }
+.cm-cursor { border-left-color: #fff !important; border-left-width: 2px !important; }
+.cm-selectionBackground, .cm-focused .cm-selectionBackground { background: rgb(162 139 255 / 0.3) !important; }
+.cm-matchingBracket { background: rgb(162 139 255 / 0.25); outline: 1px solid rgb(162 139 255 / 0.5); }
 .editor-tall .cm-content, .editor-tall .cm-gutter { min-height: 220px; }
 
 /* ---------- Motion ---------- */
@@ -74,24 +122,33 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
 @keyframes flicker { 0%, 100% { transform: none; } 25% { transform: rotate(-8deg) scale(1.15); } 50% { transform: rotate(6deg) scale(1.05); } 75% { transform: rotate(-3deg) scale(1.12); } }
 @keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-16px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes sweep { from { stroke-dashoffset: var(--len); } }
+@keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 @keyframes dot { 0%, 80%, 100% { opacity: 0.3; transform: none; } 40% { opacity: 1; transform: translateY(-3px); } }
 
-.anim-screen { animation: rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.anim-in-right { animation: in-right 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.anim-in-left { animation: in-left 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.anim-pop { animation: pop 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.anim-screen { animation: rise var(--dur) var(--ease-out) both; }
+.anim-in-right { animation: in-right var(--dur) var(--ease-out) both; }
+.anim-in-left { animation: in-left var(--dur) var(--ease-out) both; }
+.anim-pop { animation: pop 320ms var(--ease-spring) both; }
 .anim-shake { animation: shake 380ms ease-in-out; }
 .anim-bounce { animation: bounce 360ms ease-out; }
 .anim-glow { animation: glow 900ms ease-in-out 2; }
 .anim-pulse { animation: pulse 1s ease-in-out infinite; }
 .anim-flicker { animation: flicker 900ms ease-in-out 2; transform-origin: 50% 90%; }
-.anim-stagger { animation: rise 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
-.anim-msg { animation: rise 240ms ease-out both; }
+.anim-stagger { animation: rise var(--dur) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
+.anim-msg { animation: rise var(--dur) var(--ease-out) both; }
 .anim-draw { stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw 500ms 150ms ease-out forwards; }
+.anim-sheet { animation: sheet-up var(--dur) var(--ease-out) both; }
+.anim-toast { animation: toast-in var(--dur-slow) var(--ease-spring) both; }
+.loading-line { position: relative; overflow: hidden; }
+.loading-line::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: shimmer 1.2s ease-in-out infinite; }
 .typing span { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: dot 1s infinite; }
 .typing span:nth-child(2) { animation-delay: 0.15s; }
 .typing span:nth-child(3) { animation-delay: 0.3s; }
 button:not(:disabled):active { transform: scale(0.97); }
+button { transition-duration: var(--dur-fast); }
 button { transition-property: color, background-color, opacity, box-shadow, filter, transform; }
 
 @media (prefers-reduced-motion: reduce) {

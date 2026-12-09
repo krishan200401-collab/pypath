@@ -141,7 +141,7 @@ export function CodeRunner({ initialCode, startCode, exercise, onRun, onCodeChan
       )}
 
       {!terminal && (result || out.length > 0) && (
-        <div className="fade-in rounded-xl bg-code p-4" aria-live="polite">
+        <div className="anim-msg rounded-xl bg-studio p-4 text-studio-ink" aria-live="polite">
           <p className="mb-2 text-[13px] font-medium text-muted">Output</p>
           <pre className="whitespace-pre-wrap break-words font-mono text-[14px]">{shownOutput || (result && !result.error ? <span className="text-muted">(no output)</span> : "")}</pre>
           {result?.error && (
