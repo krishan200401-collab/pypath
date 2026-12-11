@@ -35,6 +35,9 @@ const Card = ({ children, delay = 0, className = "" }: { children: ReactNode; de
 const STEPS = ["1. Boil water", "2. Add tea leaves", "3. Pour into a cup"];
 const CODE = ['print("Step 1: Boil water")', 'print("Step 2: Add tea")', 'print("Step 3: Pour")'];
 
+/** Lessons with recorded narration in public/narration/<lesson id>/ (one mp3 per scene). */
+export const NARRATED = new Set(["l1-what-is-programming"]);
+
 export const EXPLAINERS: Record<string, Scene[]> = {
   "l1-what-is-programming": [
     {
