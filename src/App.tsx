@@ -20,6 +20,10 @@ const TABS = [
 
 const readRoute = () => location.hash.slice(1) || "home";
 
+// A fresh open (not a refresh) always starts on Home, even if the saved address ends in another screen.
+const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+if (nav?.type !== "reload" && location.hash) history.replaceState(null, "", location.pathname + location.search);
+
 export default function App() {
   const [route, setRoute] = useState(readRoute);
 
