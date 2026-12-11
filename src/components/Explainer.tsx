@@ -2,8 +2,11 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Icon } from "./ui";
 import NARRATION from "../data/narration.json";
 
-type Narration = Record<string, { captions: string[]; clips?: { file: string; sec: number }[] }>;
+// A caption is a string, or { text, say } when the voice needs a spoken spelling (for example ".py" said as "dot P Y").
+type Caption = string | { text: string; say: string };
+type Narration = Record<string, { captions: Caption[]; clips?: { file: string; sec: number }[] }>;
 const LINES = NARRATION as Narration;
+const textOf = (c: Caption) => (typeof c === "string" ? c : c.text);
 
 const MUTE_KEY = "pypath.narration";
 const SPEED_KEY = "pypath.narrationSpeed";
@@ -47,7 +50,7 @@ export function Explainer({ lessonId, title, scenes }: { lessonId: string; title
     let timer: number | undefined;
     const advance = () =>
       (timer = window.setTimeout(() => (index < scenes.length - 1 ? setIndex(index + 1) : setPlaying(false)), 600 / speed));
-    const readingTime = Math.max(3500, captions[index].split(" ").length * 380) / speed;
+    const readingTime = Math.max(3500, textOf(captions[index]).split(" ").length * 380) / speed;
     if (voiced) {
       const a = (player.current ??= new Audio());
       a.onended = advance;
@@ -107,7 +110,7 @@ export function Explainer({ lessonId, title, scenes }: { lessonId: string; title
         )}
       </div>
       <figcaption className="min-h-16 px-4 pt-3 text-[15px] leading-[22px]" aria-live="polite">
-        {started ? captions[index] : `Watch: ${title}`}
+        {started ? textOf(captions[index]) : `Watch: ${title}`}
         {audioFailed && !muted && <span className="mt-1 block text-[12px] text-studio-muted">Audio unavailable, showing captions only.</span>}
       </figcaption>
       <div className="flex items-center gap-1 px-2 pb-2 pt-1">

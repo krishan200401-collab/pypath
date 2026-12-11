@@ -75,5 +75,137 @@
         "sec": 7.7
       }
     ]
+  },
+  "l1-what-is-python": {
+    "captions": [
+      "Python is a programming language: a set of words and rules for writing instructions that a computer can run.",
+      "It was created by Guido van Rossum and first released in 1991.",
+      "Python is known for code that reads almost like English. Compare that with the zeros and ones the processor uses.",
+      "People use Python for websites, data analysis, artificial intelligence, automation, games and science.",
+      {
+        "text": "Python can do maths for you. With no quotes, print shows the answer: 7 times 6 is 42.",
+        "say": "Python can do maths for you. With no quotes, print shows the answer: seven times six is forty-two."
+      },
+      "Give print several items separated by commas, and it shows them with a space between each one."
+    ],
+    "clips": [
+      {
+        "file": "01-97905ebc.mp3",
+        "sec": 6.74
+      },
+      {
+        "file": "02-a885edd9.mp3",
+        "sec": 5.08
+      },
+      {
+        "file": "03-8a8cb04d.mp3",
+        "sec": 7.27
+      },
+      {
+        "file": "04-b3514803.mp3",
+        "sec": 7.06
+      },
+      {
+        "file": "05-7eb6ed56.mp3",
+        "sec": 6.1
+      },
+      {
+        "file": "06-c636119a.mp3",
+        "sec": 5.42
+      }
+    ]
+  },
+  "l1-installing-and-running-python": {
+    "captions": [
+      {
+        "text": "To run Python on your own computer, you install it from python.org. In PyPath, Python already runs inside your browser.",
+        "say": "To run Python on your own computer, you install it from python dot org. In PyPath, Python already runs inside your browser."
+      },
+      "There are two ways to run Python: the interactive shell, and script files.",
+      {
+        "text": "The shell is like a calculator. Type 2 + 2 after the prompt, and the answer appears straight away.",
+        "say": "The shell is like a calculator. Type two plus two after the prompt, and the answer appears straight away."
+      },
+      {
+        "text": "A script is like a recipe card. You write all the steps in a file ending in .py, then run it from top to bottom.",
+        "say": "A script is like a recipe card. You write all the steps in a file ending in dot P Y, then run it from top to bottom."
+      },
+      {
+        "text": "To run a script, open a terminal in its folder. Type py hello.py on Windows, or python3 hello.py on Mac or Linux.",
+        "say": "To run a script, open a terminal in its folder. Type, pie, hello dot P Y, on Windows. Or, python three, hello dot P Y, on Mac or Linux."
+      },
+      {
+        "text": "In a script, nothing appears unless you print it. 2 + 2 on its own shows nothing, but print(2 + 2) shows 4.",
+        "say": "In a script, nothing appears unless you print it. Two plus two on its own shows nothing, but print two plus two shows four."
+      }
+    ],
+    "clips": [
+      {
+        "file": "01-fe03f0c2.mp3",
+        "sec": 8.41
+      },
+      {
+        "file": "02-53d4f1ce.mp3",
+        "sec": 4.31
+      },
+      {
+        "file": "03-e14ee9bc.mp3",
+        "sec": 6.14
+      },
+      {
+        "file": "04-18266658.mp3",
+        "sec": 7.49
+      },
+      {
+        "file": "05-02e15b6b.mp3",
+        "sec": 10.35
+      },
+      {
+        "file": "06-a2302510.mp3",
+        "sec": 7.32
+      }
+    ]
+  },
+  "l1-understanding-code-editors": {
+    "captions": [
+      {
+        "text": "A code editor is a text editor made for writing code. Popular ones include VS Code, PyCharm and IDLE. PyPath has one built in.",
+        "say": "A code editor is a text editor made for writing code. Popular ones include V S Code, PyCharm and Idle. PyPath has one built in."
+      },
+      "It colours your code. Text in quotes, numbers and Python words each get their own colour, so you can tell them apart at a glance.",
+      "Line numbers help you find the exact line that an error message talks about.",
+      "A word processor underlines spelling mistakes as you type. A code editor does the same job for code.",
+      {
+        "text": "Python cares about spaces at the start of a line. Unexpected spaces cause an IndentationError.",
+        "say": "Python cares about spaces at the start of a line. Unexpected spaces cause an indentation error."
+      },
+      "Remove the extra spaces, and both lines run as expected."
+    ],
+    "clips": [
+      {
+        "file": "01-f70017b8.mp3",
+        "sec": 9.47
+      },
+      {
+        "file": "02-e206c996.mp3",
+        "sec": 7.72
+      },
+      {
+        "file": "03-d18cae8e.mp3",
+        "sec": 4.46
+      },
+      {
+        "file": "04-862bc376.mp3",
+        "sec": 6.63
+      },
+      {
+        "file": "05-42dfa3ba.mp3",
+        "sec": 6.17
+      },
+      {
+        "file": "06-5b9c45bd.mp3",
+        "sec": 3.9
+      }
+    ]
   }
 }

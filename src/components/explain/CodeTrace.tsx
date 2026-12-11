@@ -46,7 +46,7 @@ export function CodeTrace({ lines, steps = [], scanAt, emptyOutput, output = tru
                 ),
               )}
               <span className="relative w-3 text-white/35">{i + 1}</span>
-              <span className={`relative truncate ${marks.some((m) => m.state === "skip") ? "ex-fade" : ""}`} style={cue(marks.find((m) => m.state === "skip")?.at ?? 0)}>
+              <span className={`relative overflow-hidden text-ellipsis whitespace-pre ${marks.some((m) => m.state === "skip") ? "ex-fade" : ""}`} style={cue(marks.find((m) => m.state === "skip")?.at ?? 0)}>
                 <Highlight code={code} />
               </span>
               {marks.map((m, k) =>

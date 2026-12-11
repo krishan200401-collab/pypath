@@ -27,7 +27,9 @@ for lesson, entry in data.items():
     folder = OUT / lesson
     folder.mkdir(parents=True, exist_ok=True)
     clips = []
-    for n, text in enumerate(entry["captions"], 1):
+    for n, caption in enumerate(entry["captions"], 1):
+        # A caption is a string, or {"text", "say"} when the voice needs a spoken spelling.
+        text = caption if isinstance(caption, str) else caption["say"]
         tag = hashlib.sha1(f"{VOICE}|{SPEED}|{text}".encode()).hexdigest()[:8]
         name = f"{n:02d}-{tag}.mp3"
         old = next((c for c in entry.get("clips", []) if c["file"] == name), None)
