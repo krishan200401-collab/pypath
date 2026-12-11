@@ -1,0 +1,79 @@
+{
+  "l1-what-is-programming": {
+    "captions": [
+      "A computer is incredibly fast, but it can't guess what you want. It only does what it is told.",
+      "Programming means writing instructions for the computer, one clear step at a time.",
+      "Think of a recipe for tea: boil water, add tea leaves, then pour it into a cup.",
+      "The computer follows the steps in order, from top to bottom, exactly as they are written.",
+      "In Python, each step becomes a line of code. A list of instructions like this is called a program.",
+      "Press Run, and the computer carries out every line in order. That's programming!"
+    ],
+    "clips": [
+      {
+        "file": "01-fd7b2399.mp3",
+        "sec": 5.65
+      },
+      {
+        "file": "02-ec590cbf.mp3",
+        "sec": 4.82
+      },
+      {
+        "file": "03-c7eaddcc.mp3",
+        "sec": 5.06
+      },
+      {
+        "file": "04-1aef1f72.mp3",
+        "sec": 5.46
+      },
+      {
+        "file": "05-0a8bfd7b.mp3",
+        "sec": 6.08
+      },
+      {
+        "file": "06-261c61fd.mp3",
+        "sec": 4.48
+      }
+    ]
+  },
+  "l1-how-programming-languages-work": {
+    "captions": [
+      "Your computer's processor only understands machine code: long patterns of zeros and ones. Writing that by hand would be almost impossible.",
+      "So we write in a programming language like Python. A program called the interpreter translates our code into something the computer can run.",
+      "Before running anything, Python reads your whole file and checks that it follows the grammar rules.",
+      "If one bracket is missing, that's a grammar mistake. Python reports a SyntaxError, and not a single line runs.",
+      "If the grammar is fine, Python runs the program line by line, from the top. Each print shows its text in the output.",
+      "On line three, dividing by zero is impossible. Python stops right there with a ZeroDivisionError, so the last line never runs.",
+      "Remember: a grammar mistake stops everything before it starts. A runtime mistake stops the program at the line where it happens."
+    ],
+    "clips": [
+      {
+        "file": "01-dfd639d9.mp3",
+        "sec": 9.07
+      },
+      {
+        "file": "02-9fd9afe6.mp3",
+        "sec": 8.3
+      },
+      {
+        "file": "03-e288d96f.mp3",
+        "sec": 5.53
+      },
+      {
+        "file": "04-ac2e2b2c.mp3",
+        "sec": 7.23
+      },
+      {
+        "file": "05-47793987.mp3",
+        "sec": 7.36
+      },
+      {
+        "file": "06-62fc6f2f.mp3",
+        "sec": 8.68
+      },
+      {
+        "file": "07-4f743114.mp3",
+        "sec": 7.7
+      }
+    ]
+  }
+}

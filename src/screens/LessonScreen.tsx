@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { LESSONS } from "../data/lessons";
 import { ALL_TOPICS } from "../data/curriculum";
 import { Button, Card, CodeBlock, CountUp, Icon, Pill, ProgressRing, TopBar } from "../components/ui";
@@ -8,7 +8,7 @@ import { confetti, sounds } from "../lib/fx";
 import { ExercisePanel, QuizFeedback, QuizOptions } from "../components/Exercise";
 import { CodeRunner } from "../components/CodeRunner";
 import { Explainer } from "../components/Explainer";
-import { EXPLAINERS, NARRATED } from "../data/explainers";
+import { loadScenes } from "../data/explainers";
 import { completeLesson, recordAnswer, setFocus, useProgress } from "../lib/progress";
 import type { Navigate } from "../App";
 
@@ -41,6 +41,10 @@ export function LessonScreen({ id, go }: { id: string; go: Navigate }) {
   const [mResults, setMResults] = useState<boolean[]>([]);
   const [line, setLine] = useState(0);
   const [leaving, setLeaving] = useState(false);
+  const [scenes, setScenes] = useState<ReactNode[]>();
+  useEffect(() => {
+    if (topic) loadScenes(topic.level, id)?.then(setScenes);
+  }, [id, topic]);
 
   if (!lesson) {
     return (
@@ -120,7 +124,7 @@ export function LessonScreen({ id, go }: { id: string; go: Navigate }) {
 
   const body: ReactNode[] = [
     <div key="c" className="space-y-4">
-      {EXPLAINERS[lesson.id] && <Explainer title={lesson.title} scenes={EXPLAINERS[lesson.id]} audio={NARRATED.has(lesson.id) ? `narration/${lesson.id}/` : undefined} />}
+      {scenes && <Explainer lessonId={lesson.id} title={lesson.title} scenes={scenes} />}
       <Text>{lesson.intro}</Text>
     </div>,
     <Text key="w">{lesson.why}</Text>,

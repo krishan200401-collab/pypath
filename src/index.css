@@ -159,11 +159,18 @@ button { transition-property: color, background-color, opacity, box-shadow, filt
 .blink { animation: blink 4s infinite; }
 @media (prefers-reduced-motion: reduce) { .blink { animation: none; } }
 
-/* Lesson explainer animations */
-.ex-in { animation: rise var(--dur-slow) var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms); }
-.ex-pop { animation: pop var(--dur-slow) var(--ease-spring) both; animation-delay: calc(var(--d, 0) * 1ms); }
-.ex-scan { animation: ex-scan 3.6s var(--ease-out) 400ms both; }
+/* Lesson explainer animations: delays come from cue() and follow the playback speed (--rate); .ex-paused freezes them. */
+.ex-in { animation: rise calc(var(--dur-slow) / var(--rate, 1)) var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms / var(--rate, 1)); }
+.ex-pop { animation: pop calc(var(--dur-slow) / var(--rate, 1)) var(--ease-spring) both; animation-delay: calc(var(--d, 0) * 1ms / var(--rate, 1)); }
+.ex-fade { animation: ex-fade calc(var(--dur-slow) / var(--rate, 1)) ease-out both; animation-delay: calc(var(--d, 0) * 1ms / var(--rate, 1)); }
+@keyframes ex-fade { from { opacity: 1; } to { opacity: 0.3; } }
+.ex-sweep { animation: ex-sweep calc(1600ms / var(--rate, 1)) ease-in-out both; animation-delay: calc(var(--d, 0) * 1ms / var(--rate, 1)); }
+@keyframes ex-sweep { from { top: 0; opacity: 1; } 90% { opacity: 1; } to { top: 100%; opacity: 0; } }
+.ex-travel { animation: ex-travel calc(1400ms / var(--rate, 1)) var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms / var(--rate, 1)); }
+@keyframes ex-travel { from { left: var(--x0, 0%); opacity: 0; } 15% { left: var(--x0, 0%); opacity: 1; } to { left: var(--x1, 80%); opacity: 1; } }
+.ex-scan { animation: ex-scan calc(3.6s / var(--rate, 1)) var(--ease-out) both; animation-delay: calc(var(--d, 400) * 1ms / var(--rate, 1)); }
 @keyframes ex-scan { 0%, 15% { transform: translateY(0); } 40%, 55% { transform: translateY(100%); } 80%, 100% { transform: translateY(200%); } }
 .ex-bob { animation: ex-bob 1.6s ease-in-out infinite; }
 @keyframes ex-bob { 50% { transform: translateY(-4px); } }
-@media (prefers-reduced-motion: reduce) { .ex-in, .ex-pop, .ex-scan, .ex-bob { animation: none; } }
+.ex-paused *, .ex-paused *::before, .ex-paused *::after { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { .ex-in, .ex-pop, .ex-fade, .ex-sweep, .ex-travel, .ex-scan { animation-duration: 1ms; } .ex-bob { animation: none; } }

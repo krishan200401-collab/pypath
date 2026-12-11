@@ -1,9 +1,9 @@
-// PyPath's small coding companion: a friendly cursor block. Shown only on Home, the Tutor and lesson completion.
-type Pose = "idle" | "happy" | "thinking";
+// PyPath's small coding companion: a friendly cursor block. Shown on Home, the Tutor, lesson completion and as the guide in lesson animations.
+type Pose = "idle" | "happy" | "thinking" | "point";
 
 export function Companion({ pose = "idle", size = 56 }: { pose?: Pose; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden className={`flex-none ${pose === "happy" ? "anim-bounce" : ""}`}>
+    <svg width={size} height={size} viewBox={pose === "point" ? "0 0 66 64" : "0 0 64 64"} aria-hidden className={`flex-none ${pose === "happy" ? "anim-bounce" : ""}`}>
       <defs>
         <linearGradient id="cmp-body" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#8b6bff" />
@@ -32,6 +32,8 @@ export function Companion({ pose = "idle", size = 56 }: { pose?: Pose; size?: nu
       ) : (
         <path d={pose === "happy" ? "M24 39q8 8 16 0" : "M26 40q6 4 12 0"} stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" />
       )}
+      {/* pointing arm */}
+      {pose === "point" && <path d="M54 34h8" stroke="#8b6bff" strokeWidth="5" strokeLinecap="round" />}
       {/* cursor antenna */}
       <rect x="30" y="1" width="4" height="9" rx="2" fill="#ff7a45" />
     </svg>

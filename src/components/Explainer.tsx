@@ -1,110 +1,105 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Icon } from "./ui";
+import NARRATION from "../data/narration.json";
 
-export interface Scene {
-  caption: string;
-  art: ReactNode;
-}
+type Narration = Record<string, { captions: string[]; clips?: { file: string; sec: number }[] }>;
+const LINES = NARRATION as Narration;
 
 const MUTE_KEY = "pypath.narration";
-const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
-const readMuted = () => {
+const SPEED_KEY = "pypath.narrationSpeed";
+const SPEEDS = [0.75, 1, 1.25, 1.5];
+const read = (key: string) => {
   try {
-    return localStorage.getItem(MUTE_KEY) === "off";
+    return localStorage.getItem(key);
   } catch {
-    return false;
+    return null;
+  }
+};
+const save = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* setting lasts for this visit */
   }
 };
 
 /**
- * A short captioned animation that plays like a video.
- * Narration: recorded clips (audio/1.mp3, 2.mp3, ...) when `audio` is given, otherwise the device's built-in voice.
+ * A lesson's animated explainer: scenes (drawings) play like a video, with captions and recorded Kokoro narration.
+ * Captions and clips come from data/narration.json; scene drawings time their motion with `cue()` (see explain/cue.ts).
  */
-export function Explainer({ title, scenes, audio }: { title: string; scenes: Scene[]; audio?: string }) {
+export function Explainer({ lessonId, title, scenes }: { lessonId: string; title: string; scenes: ReactNode[] }) {
+  const { captions, clips } = LINES[lessonId] ?? { captions: [] };
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
-  const [muted, setMuted] = useState(readMuted);
-  const timer = useRef<number | undefined>(undefined);
+  const [muted, setMuted] = useState(() => read(MUTE_KEY) === "off");
+  const [speed, setSpeed] = useState(() => Number(read(SPEED_KEY)) || 1);
+  const [audioFailed, setAudioFailed] = useState(false);
   const player = useRef<HTMLAudioElement | null>(null);
-  const clip = (i: number) => new URL(`${audio}${i + 1}.mp3`, document.baseURI).href;
-  const done = index === scenes.length - 1 && !playing && started;
+  const preload = useRef<HTMLAudioElement | null>(null);
+  const clip = (i: number) => (clips?.[i] ? new URL(`narration/${lessonId}/${clips[i].file}`, document.baseURI).href : "");
+  const voiced = !muted && !audioFailed && !!clips?.[index];
+  const done = started && !playing && index === scenes.length - 1;
 
-  // Plays the current scene: speaks its caption (if sound is on), then moves on.
+  // Plays the current scene: its clip (or a reading timer), then moves on.
   useEffect(() => {
     if (!playing) return;
-    const caption = scenes[index].caption;
-    const readTime = Math.max(3500, caption.split(" ").length * 380);
-    let finished = false;
-    const start = Date.now();
-    const next = () => {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => {
-        if (index < scenes.length - 1) setIndex(index + 1);
-        else setPlaying(false);
-      }, Math.max(700, (audio && !muted ? 0 : readTime) - (Date.now() - start)));
-    };
-    if (audio && !muted && player.current) {
-      const a = player.current;
-      a.onended = next;
-      a.onerror = next;
+    let timer: number | undefined;
+    const advance = () =>
+      (timer = window.setTimeout(() => (index < scenes.length - 1 ? setIndex(index + 1) : setPlaying(false)), 600 / speed));
+    const readingTime = Math.max(3500, captions[index].split(" ").length * 380) / speed;
+    if (voiced) {
+      const a = (player.current ??= new Audio());
+      a.onended = advance;
+      a.onerror = () => setAudioFailed(true);
       if (a.src !== clip(index)) a.src = clip(index);
-      a.play().catch(next);
-      timer.current = window.setTimeout(next, readTime * 3);
-    } else if (canSpeak && !muted && !audio) {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(caption);
-      u.rate = 0.95;
-      u.onend = next;
-      u.onerror = next;
-      speechSynthesis.speak(u);
-      // Safety net: some browsers never fire onend.
-      timer.current = window.setTimeout(next, readTime * 2);
-    } else {
-      timer.current = window.setTimeout(next, readTime);
-    }
+      a.playbackRate = speed;
+      a.play().catch(() => setAudioFailed(true));
+      if (clip(index + 1)) (preload.current ??= new Audio()).src = clip(index + 1);
+    } else timer = window.setTimeout(advance, readingTime);
     return () => {
-      finished = true;
-      clearTimeout(timer.current);
+      clearTimeout(timer);
       player.current?.pause();
-      if (canSpeak) speechSynthesis.cancel();
     };
-  }, [playing, index, muted, scenes, audio]);
+  }, [playing, index, voiced, speed, scenes.length]);
 
   const play = () => {
-    // iOS only allows speech that starts from a tap, so prime it here.
     const from = done ? 0 : index;
-    if (audio && !muted) {
-      // iOS only allows audio that starts from a tap, so start the clip here.
-      player.current ??= new Audio();
-      player.current.src = clip(from);
-      player.current.play().catch(() => {});
-    } else if (canSpeak && !muted) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
-    if (done) setIndex(0);
+    // iPhones only allow sound that starts from a tap, so start the first clip here.
+    if (!muted && !audioFailed && clips?.[from]) {
+      const a = (player.current ??= new Audio());
+      if (a.src !== clip(from)) a.src = clip(from);
+      a.playbackRate = speed;
+      a.play().catch(() => setAudioFailed(true));
+    }
+    if (done) {
+      setIndex(0);
+      if (player.current) player.current.currentTime = 0;
+    }
     setStarted(true);
     setPlaying(true);
   };
 
   const toggleMute = () => {
-    const m = !muted;
-    setMuted(m);
-    try {
-      localStorage.setItem(MUTE_KEY, m ? "off" : "on");
-    } catch {
-      /* setting lasts for this visit */
-    }
+    setMuted(!muted);
+    save(MUTE_KEY, muted ? "on" : "off");
+  };
+  const cycleSpeed = () => {
+    const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+    setSpeed(next);
+    save(SPEED_KEY, String(next));
   };
 
+  if (!captions.length) return null;
+  const btn = "grid h-11 min-w-11 place-items-center rounded-full px-2 hover:bg-white/10";
   return (
     <figure className="overflow-hidden rounded-2xl bg-studio text-studio-ink shadow-[var(--shadow)]" aria-label={`Animation: ${title}`}>
-      <div className="relative aspect-video">
-        <div key={index} className="absolute inset-0 grid place-items-center p-4 [&>*]:md:scale-150" aria-hidden>
-          {started ? scenes[index].art : scenes[0].art}
+      <div className={`relative aspect-[4/3] min-[400px]:aspect-video ${started && !playing ? "ex-paused" : ""}`} style={{ "--rate": speed } as CSSProperties}>
+        <div key={started ? index : -1} className="absolute inset-0 grid place-items-center p-4 [&>*]:md:scale-150" aria-hidden>
+          {scenes[started ? index : 0]}
         </div>
         {!playing && (
-          <button onClick={play} className="absolute inset-0 grid place-items-center bg-black/35" aria-label={done ? "Replay animation" : "Play animation"}>
+          <button onClick={play} className="absolute inset-0 grid place-items-center bg-black/35" aria-label={done ? "Replay animation" : started ? "Resume animation" : "Play animation"}>
             <span className="grid h-16 w-16 place-items-center rounded-full bg-accent text-accent-ink shadow-lg">
               <Icon name={done ? "reset" : "play"} className="h-7 w-7" />
             </span>
@@ -112,19 +107,23 @@ export function Explainer({ title, scenes, audio }: { title: string; scenes: Sce
         )}
       </div>
       <figcaption className="min-h-16 px-4 pt-3 text-[15px] leading-[22px]" aria-live="polite">
-        {started ? scenes[index].caption : `Watch: ${title}`}
+        {started ? captions[index] : `Watch: ${title}`}
+        {audioFailed && !muted && <span className="mt-1 block text-[12px] text-studio-muted">Audio unavailable, showing captions only.</span>}
       </figcaption>
-      <div className="flex items-center gap-2 px-2 pb-2 pt-1">
-        <button onClick={playing ? () => setPlaying(false) : play} className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10" aria-label={playing ? "Pause" : done ? "Replay" : "Play"}>
+      <div className="flex items-center gap-1 px-2 pb-2 pt-1">
+        <button onClick={playing ? () => setPlaying(false) : play} className={btn} aria-label={playing ? "Pause" : done ? "Replay" : "Play"}>
           <Icon name={playing ? "pause" : done ? "reset" : "play"} className="h-5 w-5" />
         </button>
-        <span className="flex flex-1 gap-1" role="progressbar" aria-label={`Scene ${index + 1} of ${scenes.length}`} aria-valuenow={index + 1} aria-valuemin={1} aria-valuemax={scenes.length}>
+        <span className="mx-1 flex flex-1 gap-1" role="progressbar" aria-label={`Scene ${index + 1} of ${scenes.length}`} aria-valuenow={index + 1} aria-valuemin={1} aria-valuemax={scenes.length}>
           {scenes.map((_, i) => (
             <span key={i} className={`h-1 flex-1 rounded-full ${i < index || (i === index && started) ? "bg-[#a28bff]" : "bg-white/15"}`} />
           ))}
         </span>
-        {(canSpeak || audio) && (
-          <button onClick={toggleMute} className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10" aria-label={muted ? "Turn narration on" : "Turn narration off"} aria-pressed={!muted}>
+        <button onClick={cycleSpeed} className={`${btn} font-mono text-[13px]`} aria-label={`Playback speed ${speed} times`}>
+          {speed}x
+        </button>
+        {clips && (
+          <button onClick={toggleMute} className={btn} aria-label={muted ? "Turn narration on" : "Turn narration off"} aria-pressed={!muted}>
             <Icon name={muted ? "mute" : "sound"} className="h-5 w-5" />
           </button>
         )}
