@@ -7,6 +7,8 @@ import { Sheet } from "../components/Sheet";
 import { confetti, sounds } from "../lib/fx";
 import { ExercisePanel, QuizFeedback, QuizOptions } from "../components/Exercise";
 import { CodeRunner } from "../components/CodeRunner";
+import { Explainer } from "../components/Explainer";
+import { EXPLAINERS } from "../data/explainers";
 import { completeLesson, recordAnswer, setFocus, useProgress } from "../lib/progress";
 import type { Navigate } from "../App";
 
@@ -117,7 +119,10 @@ export function LessonScreen({ id, go }: { id: string; go: Navigate }) {
   }
 
   const body: ReactNode[] = [
-    <Text key="c">{lesson.intro}</Text>,
+    <div key="c" className="space-y-4">
+      {EXPLAINERS[lesson.id] && <Explainer title={lesson.title} scenes={EXPLAINERS[lesson.id]} />}
+      <Text>{lesson.intro}</Text>
+    </div>,
     <Text key="w">{lesson.why}</Text>,
     <Text key="a">{lesson.analogy}</Text>,
     <div key="s" className="space-y-4">

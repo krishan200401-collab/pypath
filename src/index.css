@@ -158,3 +158,12 @@ button { transition-property: color, background-color, opacity, box-shadow, filt
 @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
 .blink { animation: blink 4s infinite; }
 @media (prefers-reduced-motion: reduce) { .blink { animation: none; } }
+
+/* Lesson explainer animations */
+.ex-in { animation: rise var(--dur-slow) var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms); }
+.ex-pop { animation: pop var(--dur-slow) var(--ease-spring) both; animation-delay: calc(var(--d, 0) * 1ms); }
+.ex-scan { animation: ex-scan 3.6s var(--ease-out) 400ms both; }
+@keyframes ex-scan { 0%, 15% { transform: translateY(0); } 40%, 55% { transform: translateY(100%); } 80%, 100% { transform: translateY(200%); } }
+.ex-bob { animation: ex-bob 1.6s ease-in-out infinite; }
+@keyframes ex-bob { 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .ex-in, .ex-pop, .ex-scan, .ex-bob { animation: none; } }
