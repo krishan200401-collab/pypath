@@ -24,6 +24,24 @@ export interface CodeExercise {
   solution: string;
 }
 
+export type StationSystem = "lights" | "air" | "doors";
+
+/** Story content for a topic taught as a mission. The repair is the lesson's exercise and the debrief its mastery questions. */
+export interface Mission {
+  title: string;
+  /** What the companion says, one tap at a time. */
+  problem: string[];
+  learn: string;
+  /** Instructions in the correct order. `text` is also the exact line the repair program must print. */
+  commands: { system: StationSystem; text: string }[];
+  jumbled: StationSystem[];
+  orderGoal: string;
+  /** Shown when this system is switched on too early. */
+  wrongOrder: Partial<Record<StationSystem, string>>;
+  rightOrder: string;
+  complete: string;
+}
+
 export interface Lesson {
   id: string;
   title: string;
@@ -38,6 +56,7 @@ export interface Lesson {
   summary: string[];
   mastery: Choice[];
   keywords: string[];
+  mission?: Mission;
 }
 
 export interface Level {

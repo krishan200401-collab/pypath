@@ -25,20 +25,42 @@ export const LESSONS: Record<string, Lesson> = {
         { line: 'print("This line runs last.")', note: "Runs last. Each print puts its text on a new line." },
       ],
     },
+    mission: {
+      title: "Wake the station",
+      problem: [
+        "You're awake! Good. The station lost power, and I'm the only system still running.",
+        "The main computer works, but it has no instructions. It can't guess that we need light, air and an open door.",
+        "So we have to tell it, one clear step at a time. That is programming. Ready?",
+      ],
+      learn: "Before we touch the controls, here is what a program is.",
+      commands: [
+        { system: "lights", text: "Lights on" },
+        { system: "air", text: "Air on" },
+        { system: "doors", text: "Doors open" },
+      ],
+      jumbled: ["doors", "lights", "air"],
+      orderGoal: "We need light first, so we can see. Then air. The doors open last, once it is safe. The computer will follow your order exactly.",
+      wrongOrder: {
+        air: "The air pump started while the room was still dark. The computer didn't notice. It just followed your order. Light comes first.",
+        doors: "The doors opened before the air was on! The computer didn't know that was unsafe. It just followed your order.",
+      },
+      rightOrder: "That's the right order. The computer ran your instructions from top to bottom. Now let's write them in real Python.",
+      complete: "The station is awake",
+    },
     exercise: {
-      id: "ex-tea-steps",
-      title: "Write your first program",
+      id: "ex-wake-station",
+      title: "Wake the station",
       difficulty: "Easy",
       instructions:
-        "Write a program that prints the three steps of making tea, each on its own line, exactly like this:\n\nBoil water\nAdd a tea bag\nPour the water",
-      starter: '# Print each step on its own line\nprint("Boil water")\n',
-      expectedOutput: "Boil water\nAdd a tea bag\nPour the water",
+        "Write a program that prints the three commands, each on its own line. The station obeys each line it recognises:\n\nLights on\nAir on\nDoors open",
+      starter: '# Print each command on its own line\nprint("Lights on")\n',
+      expectedOutput: "Lights on\nAir on\nDoors open",
       hints: [
-        "A program runs its instructions in order, and each print() shows one line. You need one print for each step.",
+        "A program runs its instructions in order, and each print() shows one line. You need one print for each command.",
         'The pattern is print("your text"). The text goes inside quotes, and the quotes go inside the brackets.',
-        'print("Boil water")\nprint("Add a tea bag")\n# One more print for the last step',
+        'print("Lights on")\nprint("Air on")\n# One more print for the last command',
       ],
-      solution: 'print("Boil water")\nprint("Add a tea bag")\nprint("Pour the water")',
+      solution: 'print("Lights on")\nprint("Air on")\nprint("Doors open")',
     },
     knowledge: [
       {

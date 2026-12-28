@@ -4,6 +4,8 @@ import { AchievementToast } from "./components/AchievementToast";
 import { HomeScreen } from "./screens/HomeScreen";
 import { LearnScreen } from "./screens/LearnScreen";
 import { LessonScreen } from "./screens/LessonScreen";
+import { MissionScreen } from "./screens/MissionScreen";
+import { LESSONS } from "./data/lessons";
 import { TutorScreen } from "./screens/TutorScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
 import { ExerciseScreen, MistakesScreen, PlaygroundScreen, PracticeScreen } from "./screens/PracticeScreens";
@@ -44,7 +46,9 @@ export default function App() {
   const tab = route.startsWith("lesson-") ? "learn" : route.startsWith("exercise-") || route === "mistakes" || route === "playground" ? "practice" : route;
 
   let screen;
-  if (inLesson) screen = <LessonScreen key={route} id={route.slice(7)} go={go} />;
+  const lesson = inLesson ? LESSONS[route.slice(7)] : undefined;
+  if (lesson?.mission) screen = <MissionScreen key={route} lesson={lesson} mission={lesson.mission} go={go} />;
+  else if (inLesson) screen = <LessonScreen key={route} id={route.slice(7)} go={go} />;
   else if (route.startsWith("exercise-")) screen = <ExerciseScreen key={route} id={route.slice(9)} go={go} />;
   else if (route === "learn") screen = <LearnScreen go={go} />;
   else if (route === "practice") screen = <PracticeScreen go={go} />;
