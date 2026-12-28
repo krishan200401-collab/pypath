@@ -123,7 +123,7 @@ export function HintLadder({ ex }: { ex: CodeExercise }) {
   );
 }
 
-export function ExercisePanel({ ex, lessonId, onPassed }: { ex: CodeExercise; lessonId: string; onPassed?: () => void }) {
+export function ExercisePanel({ ex, lessonId, onPassed, onOutput }: { ex: CodeExercise; lessonId: string; onPassed?: () => void; onOutput?: (output: string) => void }) {
   const p = useProgress();
   const solved = p.exercises[ex.id]?.solved;
   return (
@@ -143,6 +143,7 @@ export function ExercisePanel({ ex, lessonId, onPassed }: { ex: CodeExercise; le
         initialCode={ex.starter}
         exercise={ex}
         onRun={(r, v) => {
+          onOutput?.(r.output);
           if (!v) return;
           recordExercise(ex.id, lessonId, v.passed, r.error ? `${r.error.type} in "${ex.title}"` : v.message);
           if (v.passed) onPassed?.();

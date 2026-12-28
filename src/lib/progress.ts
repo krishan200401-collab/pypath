@@ -162,6 +162,12 @@ export function findExercise(id: string) {
   return lesson ? { lesson, exercise: lesson.exercise } : undefined;
 }
 
+/** Latest mistake per question or exercise, newest first. Skips ones whose content no longer exists. */
+export function mistakesToReview(p: Progress) {
+  const seen = new Set<string>();
+  return [...p.mistakes].reverse().filter((m) => !seen.has(m.ref) && seen.add(m.ref) && (m.kind === "quiz" ? findQuestion(m.ref) : findExercise(m.ref)));
+}
+
 export function findQuestion(id: string) {
   for (const lesson of Object.values(LESSONS)) {
     const q = [...lesson.knowledge, ...lesson.mastery].find((c) => c.id === id);

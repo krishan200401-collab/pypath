@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { Button, Card, DifficultyBadge, Icon, IconTile, Pill, SectionTitle, TopBar } from "../components/ui";
 import { ExercisePanel, ChoiceQuiz } from "../components/Exercise";
 import { CodeRunner } from "../components/CodeRunner";
-import { availableExercises, findExercise, findQuestion, setFocus, update, useProgress } from "../lib/progress";
+import { availableExercises, findExercise, findQuestion, mistakesToReview, setFocus, update, useProgress } from "../lib/progress";
 import { LESSONS } from "../data/lessons";
 import type { Navigate } from "../App";
 
@@ -14,8 +14,7 @@ export function PracticeScreen({ go }: { go: Navigate }) {
   const missed = (id: string) => p.mistakes.filter((m) => m.ref === id).length;
   const unsolved = list.filter(({ exercise }) => !p.exercises[exercise.id]?.solved);
   const next = [...unsolved].sort((a, b) => missed(b.exercise.id) - missed(a.exercise.id))[0];
-  const seen = new Set<string>();
-  const recent = [...p.mistakes].reverse().filter((m) => !seen.has(m.ref) && seen.add(m.ref));
+  const recent = mistakesToReview(p);
   return (
     <div className="mx-auto max-w-3xl pb-6">
       <TopBar title="Practice" />
@@ -94,9 +93,7 @@ export function ExerciseScreen({ id, go }: { id: string; go: Navigate }) {
 
 export function MistakesScreen({ go }: { go: Navigate }) {
   const p = useProgress();
-  // Latest mistake per question/exercise, newest first.
-  const seen = new Set<string>();
-  const items = [...p.mistakes].reverse().filter((m) => !seen.has(m.ref) && seen.add(m.ref));
+  const items = mistakesToReview(p);
   return (
     <div className="mx-auto max-w-2xl pb-6">
       <TopBar title="Review mistakes" onBack={() => go("practice")} />
